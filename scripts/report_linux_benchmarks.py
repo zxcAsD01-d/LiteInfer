@@ -46,7 +46,8 @@ def transfers(runs) -> str:
     text += table(["MiB", "pageable H2D", "pinned H2D", "pageable D2H", "pinned D2H"], rows)
     rows = [[name, cell(runs, lambda r: r["file_load"]["cases"][name]["p50_ms"])]
             for name in ("readinto_pageable_h2d", "readinto_pinned_h2d", "mmap_pinned_h2d")]
-    return text + "64MiB 暖文件加载到 GPU（包含文件打开），P50，ms：\n\n" + table(["方法", "延迟"], rows)
+    return (text + "64MiB 暖文件加载到 GPU，P50，ms。readinto 每次打开文件；mmap 的打开和建立映射不计时：\n\n" +
+            table(["方法", "延迟"], rows))
 
 
 def qsa(runs) -> str:
@@ -83,7 +84,7 @@ def storage(runs) -> str:
         rows.append([name] + [cell(runs, lambda r: r[loc]["cases"][name]["placement"]["p50_ms"], True)
                               for loc in ("hot_shift", "contiguous")])
     text += table(["方法", "随机热点切换", "连续范围，乱序请求"], rows)
-    text += "所有方法计入哈希匹配、CPU LRU、读取、pinned H2D 与完成等待，分配不计时。\n"
+    text += "所有方法计入哈希匹配、CPU LRU、读取、pinned H2D 与完成等待；索引/数据缓冲的初始分配不计时。\n"
     text += "buffered 是暖来宾页缓存；direct 仅绕过来宾页缓存，宿主/设备缓存未清除。\n"
     text += "io_uring READV 队列深度 32，未启用 SQPOLL、注册缓冲或 GPUDirect。\n"
     text += "原始 read_calls 表示读取操作数；submission_calls 仅统计提交，未计完成等待的 enter。\n\n"

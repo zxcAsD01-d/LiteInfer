@@ -12,6 +12,7 @@ dependencies = ["torch>=2.7", "numpy>=2.0"]
 
 [project.optional-dependencies]
 fused = ["triton>=3.3; sys_platform == 'linux'"]
+hf = ["transformers==5.23.0", "huggingface-hub==2.4.0"]
 
 [tool.setuptools.package-data]
 liteinfer_linux = ["native/*.c"]

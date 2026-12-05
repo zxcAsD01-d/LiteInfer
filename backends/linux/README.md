@@ -1,7 +1,11 @@
 # Linux KV 存储实验模块
 
-这是独立实验模块，使用 PyTorch/CUDA 验证 KV 分块、热度策略和数据搬运；尚未接入
-LiteInfer HTTP 服务、vLLM 或 Qwen4 模型执行。MLX 路径不受影响。
+这是 Linux 主线实验模块，使用 PyTorch/CUDA 验证 KV 分块、热度策略和数据搬运。
+主分支新增 Qwen3/Llama 显式 Transformers Cache 接口，支持在线追加和释放；尚未接入
+LiteInfer HTTP 服务、vLLM 或 Qwen4 混合架构。macOS/MLX 转入兼容维护。
+
+真实权重推理、分页分配器和资源测量见[真实推理接入](../../docs/linux-inference.md)。
+本页下面的 QSA 结果仍是合成轨迹微基准，两类结果分开报告。
 
 基准使用 Qwen4 官方配置的单个 QSA 层几何形状，BF16 K/V，固定随机种子。
 访问轨迹是合成的，不能替代实际 QSA indexer 输出或端到端模型性能。
@@ -65,6 +69,8 @@ WSL2 中后者仅绕过来宾页缓存，不能作为裸机冷 SSD/NAND 性能�
 流水线提前知道下一请求，SDPA 重复 10 次；不执行权重投影、GDN、索引器或完整模型。
 这是合成的多会话切换，不能转换成完整推理的 token/s。
 
-仍缺少：在线 KV 写回/崩溃恢复、GDN/索引器/N-gram 完整状态、生产碎片分配器、
+只读 `NativeStore` 路径仍缺少在线写回；新增 `LivePageStore` 单独提供临时交换文件的
+在线追加、固定页分配与回收，不能与只读原生索引混为同一实现。仍缺少崩溃恢复、
+GDN/索引器/N-gram 完整状态、生产碎片分配器、
 真实 indexer 轨迹与准确率验收、vLLM/Transformers 透明接入、多 GPU/AMD 验证。
 实验缓存保持显式启用；不将微基准优化自动替换为生产默认。

@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "status": "complete",
+  "timestamp_utc": "2026-12-05T17:15:35.335416+00:00",
+  "model_id": "Qwen/Qwen3-0.6B",
+  "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "model_files_sha256": {
+    "config.json": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
+    "generation_config.json": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2",
+    "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  "source_sha256": {
+    "backends/linux/liteinfer_linux/__init__.py": "a9d3ba525df9696ae1a45bb6eb098b7ab9934986b5694f47820fe319f28e7355",
+    "backends/linux/liteinfer_linux/common.py": "8b0f9c9d2d59bbefc6370b32af76f927f0ef1536bf02ee23b5ee6a5d5c18e417",
+    "backends/linux/liteinfer_linux/fused.py": "17b883fcbd27eb9164e70a3fccc8321e12622ab76d35fe13edb50cc2313ae4fd",
+    "backends/linux/liteinfer_linux/geometry.py": "03068a072e0916cd0bda89f12068790f64480a87d40c2c2b97f0d102a5abf8a8",
+    "backends/linux/liteinfer_linux/hf_cache.py": "41b5f637c39cc1eea6e703dabdb2fb997faee93da651758f377fd7c22a8cb28d",
+    "backends/linux/liteinfer_linux/live_store.py": "1f38ab2b495a011deb3c4dcaec07f93bbbf8876901c2f94ce1d67222947bc58f",
+    "backends/linux/liteinfer_linux/memory.py": "9e2e5a098f4be5aac95160b57d744d4d955d7b5ba9d4e75f640127cad8b14a94",
+    "backends/linux/liteinfer_linux/pager.py": "13489f4b7effbf4492a7f53ab98589bd4ca57a5d8c3e7b08b6712fc3b4065f23",
+    "backends/linux/liteinfer_linux/policies.py": "a6ff1da7e823fdf0a51ad031a696330a91f8818eb30167137530e4bad210373c",
+    "backends/linux/liteinfer_linux/qsa.py": "72bf4bc75971ec030efb37d2065cffcf7c463b4ebc0023be94355f1785b83603",
+    "backends/linux/liteinfer_linux/storage.py": "6d28f72eccb3e881331fb75142bc81c24addcd02b439e58983192138c967847f",
+    "backends/linux/liteinfer_linux/storage_bench.py": "3471eaf5ddca3aa0d1ffad235c0ec58d4ab0951021e50269e58e8fb8e739aab1",
+    "backends/linux/liteinfer_linux/tiered.py": "7e1edc1ec8b75db28ed0f4d90208a9547073d400c6f639786a97bfee5cb1249e",
+    "backends/linux/liteinfer_linux/traces.py": "7e328cb0bbacac201c6e952c6f50a31f8faff349121b537b32a9bcd04f06a553",
+    "scripts/benchmark_linux_inference.py": "26a3f7543bfbf4ac41056a4ad3ac2981389bd88fa5dd6c9fc7584414a6f09dc7",
+    "scripts/validate_linux_inference.py": "a4db10cace8b29fee565ef642e05312d78a94f9f3d1e595cdc3202921dc1d419"
+  },
+  "settings": {
+    "model_id": "Qwen/Qwen3-0.6B",
+    "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "cpu_mib": 0,
+    "disk_mib": 512,
+    "page_tokens": 64,
+    "new_tokens": 16,
+    "prefill_chunk": 256
+  },
+  "scope": "Real pretrained weights; chunked prefill, fixed-length greedy decode, round-robin sessions. Buffered/direct ephemeral swap reported separately; host/device caches not controlled. O_DIRECT bypasses guest page cache only; not cold SSD or Qwen4. Fresh process per trial; model loading excluded, cache construction included. VmHWM includes model loading; PSS/RSS are snapshots, CPU LRU budget is not process memory.",
+  "validation": {
+    "all_logits_bitwise_equal": true,
+    "max_abs_difference": 0.0,
+    "chunk_lengths": [
+      63,
+      3,
+      65,
+      1,
+      1,
+      1
+    ],
+    "swap": {
+      "reads": 252,
+      "hits": 0,
+      "read_bytes": 66060288,
+      "written_bytes": 14680064,
+      "read_calls": 252,
+      "write_calls": 56,
+      "peak_pages": 56,
+      "peak_cpu_bytes": 0,
+      "active_pages": 56,
+      "direct_io": 1,
+      "allocated_slots": 56,
+      "free_slots": 0,
+      "cpu_resident_bytes": 0,
+      "disk_capacity_bytes": 536870912,
+      "tail_and_scratch_bytes": 14909440,
+      "tokens": 134
+    },
+    "environment": {
+      "torch": "2.14.1+cu130",
+      "transformers": "5.23.0",
+      "cuda": "13.0",
+      "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU"
+    },
+    "geometry": {
+      "model_type": "qwen3",
+      "num_hidden_layers": 28,
+      "num_key_value_heads": 8,
+      "head_dim": 128
+    }
+  }
+}

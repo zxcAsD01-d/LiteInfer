@@ -2,6 +2,8 @@
 
 **为 Linux / macOS 本地模型提供轻量、可观测的 Rust API 服务。**
 
+**开发主线：Linux 异构 KV 存储与真实推理接入。** RTX 5070 Laptop / Linux 测试区为性能基线；macOS 转入兼容维护，不再作为主要优化平台。实现范围、验收顺序和限制见 [Linux 开发路线](docs/linux-roadmap.md)。
+
 一个入口连接 MLX、llama.cpp 等 OpenAI 兼容推理后端，向客户端提供 OpenAI、Anthropic Messages，以及 Valen 决策 API。默认仅监听本机，默认 3 路、支持配置任意正整数 N 并发，带有有界队列、流式背压、API Key 管理和中文控制台。
 
 LiteInfer 的服务核心使用 Rust；模型计算由独立推理后端执行。它不是新的模型训练框架，也不把协议兼容等同于模型拥有相应能力。
@@ -9,7 +11,7 @@ LiteInfer 的服务核心使用 Rust；模型计算由独立推理后端执行�
 ## 功能
 
 - **Linux 支持**：原生 x86_64 Rust 网关发行包、外部 OpenAI 兼容后端配置与 systemd 示例；MLX 模型托管继续限 Apple Silicon。见 [Linux 部署](docs/install-linux.md)。
-- **异构 KV 实验**：CUDA 融合 gather/安装、常驻哈希索引、CPU LRU、SSD `preadv` / `O_DIRECT` 与双缓冲预取。独立实验模块，尚未透明接入模型推理；见 [Linux 性能与边界](docs/linux-performance.md)。
+- **异构 KV 实验**：CUDA 融合 gather/安装、常驻哈希索引、CPU LRU、SSD `preadv` / `O_DIRECT` 与双缓冲预取。主分支新增 Qwen3/Llama 显式 Transformers Cache 接口、在线分页写入和回收；尚未接入 HTTP 服务或完整 Qwen4。见 [Linux 实测](docs/linux-performance.md)和[真实推理接入](docs/linux-inference.md)。
 - **多协议**：OpenAI Chat Completions / Completions、Anthropic Messages；JSON 和 SSE。Valen /v1/decisions 支持 JSON、文本、图片、视频及真实 token 用量。
 - **通用模型注册**：公开别名映射实际模型和后端，不硬编码模型架构。
 - **资源控制**：默认 3 活跃 + 24 等待，FIFO 准入、超时、取消和过载 429；并发与排队容量可自由配置。

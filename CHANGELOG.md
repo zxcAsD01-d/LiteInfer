@@ -1,5 +1,12 @@
 # 变更记录
 
+## 未发布 · Linux 主线
+
+- Linux 异构 KV 存储与真实推理接入成为主要方向；macOS 转入兼容维护，常规 CI 以 Linux 为验收平台，macOS 网关回归通过手动工作流运行。
+- 新增有界临时 KV 交换页、代际槽位回收、独立会话身份、CPU LRU、完整页校验和、短读写处理及显式 O_DIRECT。
+- 新增 Qwen3/Llama 的显式 Transformers Cache 接口，支持分块预填充、在线追加、greedy 生成和会话清理；不支持混合/稀疏/滑窗层和 beam search。
+- 新增真实权重、多会话轮转、独立进程 A/B 和 CPU/RSS/PSS/GPU 内存测量；不默认启用交换缓存，不将内存节省表述为吞吐提升。
+
 ## 1.1.0 · 2026-12-05
 
 - 新增 Linux x86_64 网关发行包、外部后端配置、systemd 部署与 Linux/macOS 自动检查。

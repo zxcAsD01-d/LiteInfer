@@ -1,0 +1,22 @@
+[Unit]
+Description=LiteInfer inference API gateway
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=liteinfer
+WorkingDirectory=/var/lib/liteinfer
+EnvironmentFile=/etc/liteinfer/liteinfer.env
+ExecStart=/usr/local/bin/liteinfer --config /etc/liteinfer/config.toml serve
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/liteinfer
+
+[Install]
+WantedBy=multi-user.target

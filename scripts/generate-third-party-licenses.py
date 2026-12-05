@@ -9,10 +9,10 @@ import subprocess
 import sys
 
 
-def metadata(root: Path) -> dict[str, object]:
+def metadata(root: Path, target: str) -> dict[str, object]:
     result = subprocess.run(
         ["cargo", "metadata", "--offline", "--locked", "--filter-platform",
-         "aarch64-apple-darwin", "--format-version", "1"],
+         target, "--format-version", "1"],
         cwd=root, check=True, capture_output=True, text=True,
     )
     return json.loads(result.stdout)
@@ -50,7 +50,7 @@ def collect(packages: list[dict[str, object]]) -> dict[str, tuple[set[str], byte
 def render(groups: dict[str, tuple[set[str], bytes]]) -> bytes:
     chunks = [
         "# Rust 依赖的第三方许可与声明\n\n"
-        "下列文本随 LiteInfer 1.0.0 macOS arm64 安装包中的 Rust 网关分发。\n"
+        "下列文本随 LiteInfer Rust 网关发行包分发。\n"
         "相同文本合并列出来源 crate；其 SPDX 标识及版本以 Cargo.lock 为准。\n"
     ]
     for _, (packages, body) in sorted(groups.items()):
@@ -60,10 +60,13 @@ def render(groups: dict[str, tuple[set[str], bytes]]) -> bytes:
 
 
 def main() -> None:
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: generate-third-party-licenses.py REPO_ROOT OUTPUT")
+    if len(sys.argv) not in (3, 4):
+        raise SystemExit("usage: generate-third-party-licenses.py REPO_ROOT OUTPUT [TARGET]")
     root, output = Path(sys.argv[1]), Path(sys.argv[2])
-    packages = metadata(root)["packages"]
+    target = sys.argv[3] if len(sys.argv) == 4 else "aarch64-apple-darwin"
+    result = metadata(root, target)
+    resolved = {node["id"] for node in result["resolve"]["nodes"]}
+    packages = [package for package in result["packages"] if package["id"] in resolved]
     output.write_bytes(render(collect(packages)))
 
 

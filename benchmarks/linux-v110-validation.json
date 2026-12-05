@@ -1,0 +1,33 @@
+{
+  "release": "1.1.0",
+  "scope": "Pre-publication validation; GitHub Actions independently validates the pushed release commit",
+  "linux": {
+    "platform": "Ubuntu WSL2, x86_64, RTX 5070 Laptop GPU 8GB",
+    "rust_tests": {"passed": 35, "failed": 0},
+    "cargo_fmt": "passed",
+    "cargo_clippy_all_targets_deny_warnings": "passed",
+    "cargo_release_build": "passed",
+    "cuda_and_native_tests": {"passed": 20, "failed": 0, "skipped": 0},
+    "native_asan_ubsan_tests": {"passed": 7, "failed": 0, "leak_sanitizer": false},
+    "preadv_only_native_build_tests": {"passed": 6, "skipped_uring_only_test": 1},
+    "release_binary_smoke": {"health": true, "auth": true, "models": true, "telemetry": true, "json": true, "sse": true}
+  },
+  "macos": {
+    "platform": "Darwin arm64",
+    "rust_tests": {"passed": 35, "failed": 0},
+    "mlx_and_plugin_pytest": {"passed": 62, "subtests_passed": 2, "failed": 0},
+    "cargo_fmt": "passed",
+    "cargo_clippy_all_targets_deny_warnings": "passed",
+    "rust_1_85_msrv_all_targets": "passed",
+    "cargo_release_build": "passed",
+    "release_binary_smoke": {"health": true, "auth": true, "models": true, "telemetry": true, "json": true, "sse": true}
+  },
+  "frontend_config_validation": "passed",
+  "benchmark_seeds": [20261205, 20261206, 20261207],
+  "benchmark_raw_samples": true,
+  "benchmark_source_hashes_match_release_sources": true,
+  "full_qwen4_model_inference": "not tested; not implemented by this experiment",
+  "bare_metal_ssd": "not tested; WSL2 virtual storage only",
+  "transparent_vllm_integration": "not implemented",
+  "amd_and_multi_gpu": "not tested"
+}

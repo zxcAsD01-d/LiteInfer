@@ -1,5 +1,13 @@
 # 变更记录
 
+## 1.1.0 · 2026-12-05
+
+- 新增 Linux x86_64 网关发行包、外部后端配置、systemd 部署与 Linux/macOS 自动检查。
+- 新增独立 Linux KV 实验模块：固定组页缓存、pinned 搬运、Triton 融合 gather/安装、常驻全键哈希索引与有界 CPU LRU。
+- 验证 SSD 文件 `preadv` 合并读取、`O_DIRECT`、双缓冲 H2D/SDPA 流水线与多会话切换，保存原始数据及性能表。
+- 基准采用 Qwen4-35B-A3B 配置的单 QSA 层几何和合成访问轨迹；不宣称完整模型、vLLM 透明集成、真实冷 NAND 或 token/s 加速。
+- 保留完整冒泡排序和原 Python 页缓存的负结果；实验优化不默认替换现有推理后端。
+
 ## 1.0.0 · 2026-11-21
 
 - 新增 Apple Silicon macOS 安装包与 SHA-256 校验文件。

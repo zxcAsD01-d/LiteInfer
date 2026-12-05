@@ -1,0 +1,19 @@
+# 外部后端须将模型别名配置为 local-model；按实际模型调整上下文。
+listen = "127.0.0.1:8787"
+concurrency = 4
+queue_capacity = 32
+stream_buffer_chunks = 8
+queue_timeout_seconds = 60
+request_timeout_seconds = 180
+database = ".liteinfer/linux-state.sqlite3"
+allow_remote = false
+
+[[models]]
+id = "local-model"
+upstream_model = "local-model"
+base_url = "http://127.0.0.1:8081/v1"
+max_output_tokens = 1024
+context_length = 8192
+tools = false
+vision = false
+# api_key_env = "LOCAL_BACKEND_KEY"

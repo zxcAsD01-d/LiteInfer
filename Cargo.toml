@@ -1,9 +1,9 @@
 [package]
 name = "liteinfer"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Lightweight local inference API for macOS with OpenAI and Anthropic protocols"
+description = "Lightweight local inference API for Linux and macOS with OpenAI and Anthropic protocols"
 license = "Apache-2.0"
 repository = "https://github.com/zxcAsD01-d/LiteInfer"
 

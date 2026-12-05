@@ -3,7 +3,7 @@ use liteinfer::{api, config::Config, state::AppState, store::Store};
 use std::{path::PathBuf, process::ExitCode};
 
 #[derive(Parser)]
-#[command(name = "liteinfer", version, about = "macOS 本地轻量推理服务")]
+#[command(name = "liteinfer", version, about = "Linux / macOS 本地轻量推理服务")]
 struct Cli {
     #[arg(short, long, default_value = "config.toml", global = true)]
     config: PathBuf,

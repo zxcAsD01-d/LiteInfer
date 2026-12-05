@@ -1,6 +1,6 @@
-# LiteInfer 1.0.0
+# LiteInfer 1.1.0
 
-**为 macOS 本地模型提供轻量、可观测的 Rust API 服务。**
+**为 Linux / macOS 本地模型提供轻量、可观测的 Rust API 服务。**
 
 一个入口连接 MLX、llama.cpp 等 OpenAI 兼容推理后端，向客户端提供 OpenAI、Anthropic Messages，以及 Valen 决策 API。默认仅监听本机，默认 3 路、支持配置任意正整数 N 并发，带有有界队列、流式背压、API Key 管理和中文控制台。
 
@@ -8,19 +8,23 @@ LiteInfer 的服务核心使用 Rust；模型计算由独立推理后端执行�
 
 ## 功能
 
+- **Linux 支持**：原生 x86_64 Rust 网关发行包、外部 OpenAI 兼容后端配置与 systemd 示例；MLX 模型托管继续限 Apple Silicon。见 [Linux 部署](docs/install-linux.md)。
+- **异构 KV 实验**：CUDA 融合 gather/安装、常驻哈希索引、CPU LRU、SSD `preadv` / `O_DIRECT` 与双缓冲预取。独立实验模块，尚未透明接入模型推理；见 [Linux 性能与边界](docs/linux-performance.md)。
 - **多协议**：OpenAI Chat Completions / Completions、Anthropic Messages；JSON 和 SSE。Valen /v1/decisions 支持 JSON、文本、图片、视频及真实 token 用量。
 - **通用模型注册**：公开别名映射实际模型和后端，不硬编码模型架构。
 - **资源控制**：默认 3 活跃 + 24 等待，FIFO 准入、超时、取消和过载 429；并发与排队容量可自由配置。
 - **流式管线**：共享连接池、UTF-8 安全解析、可配置背压通道（默认 8 块）、大小预算和断连回收。
 - **可选 MLX 优化包**：编译稀疏采样、独立随机种子、租户隔离前缀 KV 缓存、连续批处理、自适应预填充和 Llama 投影融合；附可运行示例与实测报告。
-- **网页模型管理**：HuggingFace、ModelScope、自定义镜像或本地目录，读取原生上下文，安装独立环境、下载、MLX 转换、自检、启动并即时注册 API；支持重启恢复。
+- **Apple Silicon 网页模型管理**：HuggingFace、ModelScope、自定义镜像或本地目录，读取原生上下文，安装独立环境、下载、MLX 转换、自检、启动并即时注册 API；支持重启恢复。
 - **工具调用**：转发 OpenAI function tools；转换 Anthropic tool_use / tool_result 和 JSON 参数增量。
 - **真实统计**：使用后端返回的 token 用量；不以字符数估算，不伪造缺失用量。
 - **运行控制台**：查看出字速度、输出吞吐、首段延迟、缓存命中、设备温度、内存压力和可读的电池放电功率，统一管理模型、请求日志和密钥。见[数据口径](docs/console-design.md)。
-- **RAM / SSD 分层缓存**：按 Key 隔离，提供索引、容量与查找延迟分析；SSD 默认关闭。见[配置与实测](docs/ssd-cache.md)。
+- **受管 MLX 的 RAM / SSD 前缀缓存**：按 Key 隔离，提供索引、容量与查找延迟分析；SSD 默认关闭。见[配置与实测](docs/ssd-cache.md)。
 - **隐私默认值**：Key 只保存 SHA-256；请求日志不保存正文、工具参数、密钥或上游错误原文。
 
 ## 快速开始
+
+Linux x86_64 可下载 Release 的 `liteinfer-x86_64-unknown-linux-gnu.tar.gz`，按 [Linux 部署](docs/install-linux.md)连接 vLLM / llama.cpp 等现有后端。CUDA KV 实验需另装匹配 GPU 的 PyTorch / Triton。
 
 Apple Silicon Mac 可下载 GitHub Release 的 `.pkg` 直接安装。见 [macOS 安装与升级](docs/install-macos.md)。
 

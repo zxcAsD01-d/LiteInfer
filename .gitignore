@@ -21,3 +21,5 @@ __pycache__/
 /benchmarks/private-*
 /.playwright-cli/
 /output/
+/work/
+*.so

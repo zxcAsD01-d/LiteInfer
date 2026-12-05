@@ -2,7 +2,7 @@
 
 安装包适用于 Apple Silicon（arm64），最低 macOS 14。安装包包含网关、内嵌控制台和示例配置。部署本地 MLX 模型另需 Python 3.11+ 和模型文件，可在控制台的模型管理中安装运行环境；连接已有推理后端不需要 Python。
 
-1. 从 GitHub Release 下载同名的 `.pkg` 与 `.pkg.sha256`，在下载目录运行 `shasum -a 256 -c LiteInfer-1.0.0-macOS-arm64.pkg.sha256`。
+1. 从 GitHub Release 下载同名的 `.pkg` 与 `.pkg.sha256`，在下载目录运行 `shasum -a 256 -c LiteInfer-1.1.0-macOS-arm64.pkg.sha256`。
 2. 打开安装包，按 macOS Installer 指引安装。此版本未经过 Developer ID 签名或 Apple 公证，可能被 Gatekeeper 拦截。需要签名部署时，可从发布标签自行构建。
 3. 在工作目录以普通用户启动。默认配置及状态保存在此目录，终端显示管理密钥。
 

@@ -1,0 +1,78 @@
+{
+  "label": "synthetic-http",
+  "note": "OpenAI JSON/SSE mixed; mock delay 200ms. Connection launches paced 1ms per 8 requests to respect OS backlog. No model inference.",
+  "cases": [
+    {
+      "concurrency": 1,
+      "client_requests": 2,
+      "queue_capacity": 1,
+      "elapsed_ms": 427.734375,
+      "metrics": {
+        "active": 0,
+        "queued": 0,
+        "peak_active": 1,
+        "completed": 2,
+        "failed": 0,
+        "cancelled": 0,
+        "rejected": 0,
+        "prompt_tokens": 26,
+        "completion_tokens": 8,
+        "records_dropped": 0
+      }
+    },
+    {
+      "concurrency": 8,
+      "client_requests": 16,
+      "queue_capacity": 8,
+      "elapsed_ms": 434.8375,
+      "metrics": {
+        "active": 0,
+        "queued": 0,
+        "peak_active": 8,
+        "completed": 16,
+        "failed": 0,
+        "cancelled": 0,
+        "rejected": 0,
+        "prompt_tokens": 208,
+        "completion_tokens": 64,
+        "records_dropped": 0
+      }
+    },
+    {
+      "concurrency": 32,
+      "client_requests": 64,
+      "queue_capacity": 32,
+      "elapsed_ms": 499.57169400000004,
+      "metrics": {
+        "active": 0,
+        "queued": 0,
+        "peak_active": 32,
+        "completed": 64,
+        "failed": 0,
+        "cancelled": 0,
+        "rejected": 0,
+        "prompt_tokens": 832,
+        "completion_tokens": 256,
+        "records_dropped": 0
+      }
+    },
+    {
+      "concurrency": 256,
+      "client_requests": 512,
+      "queue_capacity": 256,
+      "elapsed_ms": 1131.1094930000002,
+      "metrics": {
+        "active": 0,
+        "queued": 0,
+        "peak_active": 256,
+        "completed": 512,
+        "failed": 0,
+        "cancelled": 0,
+        "rejected": 0,
+        "prompt_tokens": 6656,
+        "completion_tokens": 2048,
+        "records_dropped": 0
+      }
+    }
+  ]
+}

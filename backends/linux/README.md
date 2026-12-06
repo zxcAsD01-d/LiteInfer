@@ -2,9 +2,10 @@
 
 这是 Linux 主线实验模块，使用 PyTorch/CUDA 验证 KV 分块、热度策略和数据搬运。
 主分支新增 Qwen3/Llama 显式 Transformers Cache 接口，支持在线追加和释放；尚未接入
-LiteInfer HTTP 服务、vLLM 或 Qwen4 混合架构。macOS/MLX 转入兼容维护。
+LiteInfer HTTP 服务、vLLM 或 Qwen4 混合架构。macOS/MLX 路线恢复，能力与性能单独验收。
 
 真实权重推理、分页分配器和资源测量见[真实推理接入](../../docs/linux-inference.md)。
+公开 Cache 接口上的 fork/回滚共享、在线 SSD 合并读取和逐项赛题验收见[框架 KV 管理](../../docs/linux-framework-kv.md)。
 本页下面的 QSA 结果仍是合成轨迹微基准，两类结果分开报告。
 
 基准使用 Qwen4 官方配置的单个 QSA 层几何形状，BF16 K/V，固定随机种子。

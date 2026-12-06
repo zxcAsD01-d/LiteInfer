@@ -3,9 +3,12 @@
 | 文档 | 内容 |
 | --- | --- |
 | [快速开始](../README.md) | 构建、启动、两种协议、控制台 |
-| [Linux 开发路线](linux-roadmap.md) | 主要开发方向、阶段验收与 macOS 维护边界 |
+| [开发路线与阶段验收](linux-roadmap.md) | Linux / macOS 双路线、测试边界与阶段验收 |
 | [Linux 真实推理](linux-inference.md) | Transformers 显式 Cache 接入、在线分页与真实权重测试 |
 | [Linux 推理性能表](linux-inference-performance.md) | 5070 上 48 个真实权重样本、吞吐与内存权衡 |
+| [开源框架 KV 与赛题验收](linux-framework-kv.md) | fork/回滚共享、SSD 合并读取、赛题逐项缺口 |
+| [赛题维度评估](competition-evaluation.md) | 按 30/20/20/15/15 权重列出证据、收益及缺口 |
+| [agent 分支与 SSD 性能表](linux-branches-performance.md) | 24 个真实权重分支样本、12 个文件读取消融及共享收益边界 |
 | [Linux KV 微基准](linux-performance.md) | QSA 几何、数据搬运与只读三层就位实验 |
 | [macOS 安装与升级](install-macos.md) | Apple Silicon 安装包、校验和迁移 |
 | [运行控制台](console-design.md) | 页面设计、推理统计与设备指标口径 |

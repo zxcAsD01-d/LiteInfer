@@ -1,6 +1,6 @@
 # 测试与压测
 
-所有压测报告只保存状态码、延迟、吞吐、token 总数和资源计数，不保存请求正文、Key 或模型输出。模拟后端的 token 是固定夹具，不能作为模型速度结论；真实模型报告注明后端配置和测试范围。
+服务压测报告只保存状态码、延迟、吞吐、token 总数和资源计数，不保存用户请求正文、Key 或私有模型输出。独立的公开固定夹具基准可保存生成 token ID 或完整 logits 摘要以核对无损一致性，不包含用户会话。模拟后端的 token 是固定夹具，不能作为模型速度结论；真实模型报告注明后端配置和测试范围。
 
 ## 自动检查
 
@@ -24,6 +24,28 @@ python3 scripts/privacy_check.py
 - 取消回收、队列满、1/2/3/8/32/256/1024 活跃并发峰值、元数据脱敏和控制台 CSP。
 
 ## 可复现压测
+
+Linux 与 macOS 网关均运行常规 CI，平台专用的 KV 测试单独验收。Linux 框架 Cache 测试使用独立环境中的 CUDA PyTorch，加装 `python -m pip install -e 'backends/linux[hf,fused]'` 后执行：
+
+```sh
+python scripts/build_linux_native.py
+PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -v
+python scripts/report_linux_inference.py
+python scripts/report_linux_branches.py
+```
+
+CPU CI 单独执行页存储、共享、Qwen3/Llama 小随机模型 Cache 契约，不下载模型；CUDA、Triton 与真实预训练权重由 5070 测试区补齐。必须区分跳过和通过，不能将缺依赖的 skip 计入 CUDA 验收。真实框架路径的赛题完成状态见 [逐项验收](linux-framework-kv.md)，[普通推理性能表](linux-inference-performance.md)与[agent 分支性能表](linux-branches-performance.md)分别报告。两份完整原始数据已取回，CI 只复现表格并校验数据，不在托管 runner 上重复 GPU 性能基准。
+
+2026-12-06 在 5070 标准区重新执行 Linux 全套 48 项测试，全部通过、0 跳过，包含 CUDA/Triton、原生存储、O_DIRECT、fork/回滚、1 万次槽位复用和废弃分支误命中检查。运行前核对分支基准的源码与模型文件 SHA-256，运行记录及测试/源码摘要保存于 `benchmarks/linux-kv-regression-5070-20261206.json`。此测试证据与 24 个分支性能样本、12 个文件读取消融分开保存。报告生成器另用 9 个损坏夹具核对缺样、重复、输出不一致、非有限时间、伪吞吐和环境变化均被拒绝。
+
+macOS 低负载本地检查可复用已编译网关，并运行现有缓存契约；不安装依赖、不编译、不下载权重。以下 `python3` 须来自满足 `backends/mlx/pyproject.toml` 固定依赖的已有 Python 3.11+ 环境，不能直接使用系统 Python 3.9。MLX 契约使用微小状态张量，验证缓存读写与隔离，不作为真实模型吞吐或能耗结论：
+
+```sh
+python3 scripts/smoke_release.py --binary target/release/liteinfer
+PYTHONPATH=backends/mlx:backends/mlx/tests HF_HUB_OFFLINE=1 \
+  TOKENIZERS_PARALLELISM=false OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  python3 -m unittest test_cache_index test_disk_cache test_prompt_cache test_cached_server -v
+```
 
 先启动 `examples/mock_backend.rs`，再用合成配置启动 LiteInfer：
 

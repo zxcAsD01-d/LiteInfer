@@ -1,4 +1,4 @@
-name: Linux CI and optional macOS compatibility
+name: Linux and macOS CI
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -59,8 +59,13 @@ jobs:
       - run: python -m pip install -e 'backends/linux[hf]' numpy==2.5.5
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_live_store.py -v
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_hf_cache.py -v
-  macos-compatibility:
-    if: github.event_name == 'workflow_dispatch'
+      - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_shared_store.py -v
+      - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_branch_cache.py -v
+      - run: |
+          python scripts/report_linux_inference.py
+          python scripts/report_linux_branches.py
+          git diff --exit-code -- docs/linux-inference-performance.md docs/linux-branches-performance.md
+  macos-gateway:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v6

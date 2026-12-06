@@ -1,11 +1,13 @@
 # 变更记录
 
-## 未发布 · Linux 主线
+## 未发布 · 开源框架 KV 管理
 
-- Linux 异构 KV 存储与真实推理接入成为主要方向；macOS 转入兼容维护，常规 CI 以 Linux 为验收平台，macOS 网关回归通过手动工作流运行。
+- 继续 Linux 异构 KV 存储与真实推理接入，恢复 macOS/MLX 缓存优化路线和 macOS 网关常规 CI；平台相关能力与性能分别验收。
 - 新增有界临时 KV 交换页、代际槽位回收、独立会话身份、CPU LRU、完整页校验和、短读写处理及显式 O_DIRECT。
 - 新增 Qwen3/Llama 的显式 Transformers Cache 接口，支持分块预填充、在线追加、greedy 生成和会话清理；不支持混合/稀疏/滑窗层和 beam search。
 - 新增真实权重、多会话轮转、独立进程 A/B 和 CPU/RSS/PSS/GPU 内存测量；不默认启用交换缓存，不将内存节省表述为吞吐提升。
+- 新增 Transformers `BranchingCache`：完整页引用共享、私有尾页、显式 fork/checkpoint/rollback 和负数 crop；记录页读取频次/最近访问，限制分支与快照预算，代际隔离废弃分支。
+- 在线路径新增连续槽位合并读取与逐页校验，保留逐页消融；真实权重下对照 GPU 复制、分页重放及共享分支，不将这些结果称为自动前缀哈希、GPU 热页动态迁移或 vLLM 接入完成。
 
 ## 1.1.0 · 2026-12-05
 

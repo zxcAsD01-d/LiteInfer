@@ -120,6 +120,8 @@ class PagedLayer(CacheLayerMixin):
 
 class PagedCache(Cache):
     """Inference-only full-attention cache, one model caller/session per instance."""
+    store_type = LivePageStore
+
     def __init__(self, config: PretrainedConfig, directory: Path, disk_bytes: int,
                  cpu_bytes: int = 0, page_tokens: int = 64, max_tokens: int = 16384,
                  dtype: torch.dtype = torch.bfloat16, batch_size: int = 1, direct: bool = False):
@@ -138,7 +140,7 @@ class PagedCache(Cache):
         shape = (batch_size, config.num_key_value_heads, page_tokens, width)
         payload = 2 * batch_size * shape[1] * page_tokens * width * torch.empty((), dtype=dtype).element_size()
         page_bytes = (payload + 4095) // 4096 * 4096
-        self.store = LivePageStore(directory, page_bytes, disk_bytes // page_bytes, cpu_bytes, direct)
+        self.store = self.store_type(directory, page_bytes, disk_bytes // page_bytes, cpu_bytes, direct)
         self.failed = self.closed = False
         super().__init__(layers=[PagedLayer(self.store, shape, dtype, max_tokens)
                                  for _ in range(config.num_hidden_layers)])

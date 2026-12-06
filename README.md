@@ -2,7 +2,9 @@
 
 **为 Linux / macOS 本地模型提供轻量、可观测的 Rust API 服务。**
 
-**开发主线：Linux 异构 KV 存储与真实推理接入。** RTX 5070 Laptop / Linux 测试区为性能基线；macOS 转入兼容维护，不再作为主要优化平台。实现范围、验收顺序和限制见 [Linux 开发路线](docs/linux-roadmap.md)。
+**开发方向：开源框架上的异构 KV 管理，恢复 Linux / macOS 双路线。** RTX 5070 Laptop / Linux 测试区为 CUDA 性能基线；macOS 通过现有 MLX 框架继续验证和优化缓存，两平台结果独立报告。实现范围、验收顺序和限制见 [开发路线与阶段验收](docs/linux-roadmap.md)。
+
+当前只扩展开源框架的 KV 管理，先接入 Transformers 公开 Cache 接口；agent fork/回滚、共享分配与 SSD 读取优化及赛题缺口见 [框架 KV 验收](docs/linux-framework-kv.md)。不修改模型算子或框架源码，不把只读微基准当作完整动态迁移能力。
 
 一个入口连接 MLX、llama.cpp 等 OpenAI 兼容推理后端，向客户端提供 OpenAI、Anthropic Messages，以及 Valen 决策 API。默认仅监听本机，默认 3 路、支持配置任意正整数 N 并发，带有有界队列、流式背压、API Key 管理和中文控制台。
 

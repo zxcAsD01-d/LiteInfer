@@ -1,0 +1,17 @@
+{
+  "status": "complete",
+  "timestamp_utc": "2026-12-06T10:33:33.176495+00:00",
+  "restored_package": "vllm-budget-env/nvidia_cutlass_dsl",
+  "package_is_symlink": false,
+  "temporary_memory_copy_removed": true,
+  "files_and_directories_checked": 705,
+  "file_payload_bytes": 506704734,
+  "manifest_sha256": "e049e9c9935f3d7e557e2d63c1705efa71d7fa2bf4b6ec643d287838ab73f233",
+  "free_disk_before_bytes": 2642350080,
+  "free_disk_after_bytes": 2133864448,
+  "scope": "Only the experiment temporary package was restored. No old HF environment or model was removed.",
+  "publication": {
+    "raw_sha256": "9c00ec75a0c17fdf51ca90b5b1ed2ad7d2913198dfa7ecc6cd4b598724ce13a9",
+    "redaction": "String path redaction only; numerical results, status and fingerprints retained."
+  }
+}

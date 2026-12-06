@@ -30,6 +30,7 @@ class _PageTable:
         self.rows: list[tuple[int, int]] = []
         self.event: torch.cuda.Event | None = None
         self.uploads = self.hits = 0
+        self.generation = -1
         store.reserve(self.bytes)
         try:
             self.host = torch.empty((2, count), dtype=torch.int64, pin_memory=True)
@@ -40,7 +41,7 @@ class _PageTable:
             raise
 
     def resolve(self, rows: list[tuple[int, int]]) -> torch.Tensor:
-        if rows == self.rows:
+        if rows == self.rows and self.generation == self.store.gpu_generation:
             self.hits += 1
             return self.device
         if self.event is not None:
@@ -51,6 +52,7 @@ class _PageTable:
         self.event = torch.cuda.Event()
         self.event.record(torch.cuda.current_stream(self.store.device))
         self.rows, self.uploads = rows, self.uploads + 1
+        self.generation = self.store.gpu_generation
         return self.device
 
     def close(self) -> None:
@@ -66,6 +68,8 @@ class _Workspace:
         self.output = self.staging = self.metadata = self.device_metadata = None
         self.host_staging = self.host_array = None
         self.bytes = 0
+        self.capacity = 0
+        self.initialized = False
         self.event: torch.cuda.Event | None = None
         self.copy_ready: torch.cuda.Event | None = None
         self.stream: int | None = None
@@ -78,19 +82,20 @@ class _Workspace:
                 raise RuntimeError("Use one CUDA caller stream per cache session")
             self.stream = stream
 
-    def initialize(self) -> None:
-        if self.output is not None:
-            return
+    def initialize(self, length: int) -> None:
+        if not self.initialized:
+            self._initialize_staging()
+        if length > self.capacity:
+            self._grow_output(length)
+
+    def _initialize_staging(self) -> None:
         store, limits = self.store, self.store.config
-        batch, heads, page_tokens, width = self.shape
+        page_tokens = self.shape[-2]
         count = (limits.max_tokens + page_tokens - 1) // page_tokens
-        output_bytes = 2 * batch * heads * limits.max_tokens * width * torch.empty((), dtype=self.dtype).element_size()
         cuda = store.device.type == "cuda"
-        size = output_bytes + (2 * limits.prefetch_depth * store.page_bytes + count * 32 if cuda else 0)
+        size = 2 * limits.prefetch_depth * store.page_bytes + count * 32 if cuda else 0
         store.reserve(size)
         try:
-            self.output = torch.empty(output_bytes // torch.empty((), dtype=self.dtype).element_size(),
-                                      dtype=self.dtype, device=store.device)
             if cuda:
                 self.staging = torch.empty((limits.prefetch_depth, store.page_bytes),
                                            dtype=torch.uint8, device=store.device)
@@ -105,6 +110,31 @@ class _Workspace:
             store.unreserve(size)
             raise
         self.bytes = size
+        self.initialized = True
+
+    def _grow_output(self, length: int) -> None:
+        batch, heads, tokens, width = self.shape
+        capacity = min(self.store.config.max_tokens, max(tokens, 1 << (length - 1).bit_length()))
+        elements = 2 * batch * heads * capacity * width
+        size = elements * torch.empty((), dtype=self.dtype).element_size()
+        old = self.output.numel() * self.output.element_size() if self.output is not None else 0
+        self.store.reserve(size - old)
+        try:
+            if self.output is not None and self.store.device.type == "cuda":
+                torch.cuda.current_stream(self.store.device).synchronize()
+        except BaseException:
+            self.store.unreserve(size - old)
+            raise
+        # Attention borrows this scratch only until the next update. No copy
+        # is required; releasing it first avoids a double live-output peak.
+        self.output = None
+        self.capacity, self.bytes = 0, self.bytes - old
+        try:
+            self.output = torch.empty(elements, dtype=self.dtype, device=self.store.device)
+        except BaseException:
+            self.store.unreserve(size)
+            raise
+        self.capacity, self.bytes = capacity, self.bytes + size
 
     def scatter(self, source: torch.Tensor, rows: list[tuple[int, int]], output: torch.Tensor,
                 append: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int, int] | None = None,
@@ -155,6 +185,7 @@ class _Workspace:
         self.host_staging = self.host_array = None
         self.store.unreserve(self.bytes)
         self.bytes, self.event, self.stream = 0, None, None
+        self.capacity, self.initialized = 0, False
         self.copy_ready = None
 
     def pack(self, refs: list[PageRef]) -> None:
@@ -233,7 +264,7 @@ class _TieredLayer(PagedLayer):
         self.length += count
 
     def _materialize(self, appended: tuple[torch.Tensor, torch.Tensor] | None = None) -> torch.Tensor:
-        self.workspace.initialize()
+        self.workspace.initialize(self.length)
         batch, heads, tokens, width = self.shape
         elements = 2 * batch * heads * self.length * width
         output = self.workspace.output[:elements].view(2, batch, heads, self.length, width)
@@ -327,22 +358,50 @@ class TieredCache(Cache):
                                                  index, self._sequence) for index in range(layers)])
         self._checkpoints: dict[str, tuple[_State, ...]] = {}
         self._events = dict(fork_hits=0, fork_reused_pages=0, rollback_hits=0,
-                            rollback_misses=0, rollback_reused_pages=0, cropped_tokens=0)
+                            rollback_misses=0, rollback_reused_pages=0, cropped_tokens=0,
+                            workspace_releases=0)
+        self.store.register_client(self)
 
     def update(self, key_states: torch.Tensor, value_states: torch.Tensor, layer_idx: int,
                *args: object, **kwargs: object) -> tuple[torch.Tensor, torch.Tensor]:
-        if self.closed or self.failed:
-            raise RuntimeError("Cache is closed or failed")
-        try:
-            if not 0 <= layer_idx < len(self.layers):
-                raise ValueError("Invalid KV layer index")
-            result = super().update(key_states, value_states, layer_idx, *args, **kwargs)
-            next_layer = self.layers[(layer_idx + 1) % len(self.layers)]
-            self.store.prefetch(next_layer.pages)
-            return result
-        except Exception:
-            self.failed = True
-            raise
+        with self.store.lock:
+            if self.closed or self.failed:
+                raise RuntimeError("Cache is closed or failed")
+            try:
+                self.store._check()
+                if not 0 <= layer_idx < len(self.layers):
+                    raise ValueError("Invalid KV layer index")
+                result = super().update(key_states, value_states, layer_idx, *args, **kwargs)
+                next_layer = self.layers[(layer_idx + 1) % len(self.layers)]
+                self.store.prefetch(next_layer.pages)
+                return result
+            except Exception:
+                self.failed = True
+                raise
+
+    @property
+    def at_forward_boundary(self) -> bool:
+        return not self.closed and not self.failed and len({layer.length for layer in self.layers}) == 1
+
+    def resize_gpu_budget(self, gpu_bytes: int) -> dict[str, int]:
+        """Resize this family's shared page pool, not the whole model budget."""
+        with self.store.lock:
+            self._ready()
+            return self.store.resize_gpu_budget(gpu_bytes)
+
+    def release_workspace(self) -> int:
+        """Park a completed session, keeping its KV, tails and snapshots.
+
+        Call after the model forward returns. The next forward recreates its
+        scratch; concurrent sessions keep their own independent workspaces.
+        """
+        with self.store.lock:
+            self._ready()
+            self._synchronize()
+            released = self.workspace.bytes + sum(table.bytes for table in self.workspace.tables.values())
+            self.workspace.close()
+            self._events["workspace_releases"] += 1
+            return released
 
     def _ready(self) -> None:
         if self.closed or self.failed or self.store.failed:
@@ -512,6 +571,7 @@ class TieredCache(Cache):
                 "checkpoints": len(self._checkpoints), "scope": self._scope,
                 "page_table_uploads": sum(table.uploads for table in self.workspace.tables.values()),
                 "page_table_hits": sum(table.hits for table in self.workspace.tables.values()),
+                "output_capacity_tokens": self.workspace.capacity,
                 "gather_backend": "triton" if self.store.device.type == "cuda" else "torch"}
 
     def reset(self) -> None:
@@ -533,6 +593,7 @@ class TieredCache(Cache):
                 self.reset()
             finally:
                 self.closed = True
+                self.store.unregister_client(self)
                 self.store.close_session()
 
     def __enter__(self):

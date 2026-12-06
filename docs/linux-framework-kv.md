@@ -1,8 +1,10 @@
 # 开源框架 KV 管理与 agent 分支
 
-本页的 Linux 路径只扩展开源 Transformers 的公开 `Cache` 接口，不自建模型算子或推理引擎，不修改框架源文件。macOS/MLX 路线已恢复，相关缓存能力单独验证；本页接口不因此自动支持 macOS。接口属于 v1.1.0 之后的未发布主分支能力。
+本页的 Linux 活跃上下文路径扩展开源 Transformers 的公开 Cache 接口；另通过 vLLM 0.34.0 外部 SecondaryTierManager 接入历史前缀 SSD 缓存。不修改框架源文件。macOS/MLX 路线已恢复，相关缓存能力单独验证；本页接口不因此自动支持 macOS。接口属于 v1.1.0 之后的未发布主分支能力。
 
-下文的代码与历史分支实验使用同步 `BranchingCache`。新增的有界 GPU/CPU/SSD 在线路径为独立 `TieredCache`，支持热页准入、后台批量读写与按层预取，见[在线三层实现](online-tiered-cache.md)、[本轮交错性能表](linux-tiered-hotpath-performance.md)及[历史五轮性能表](linux-tiered-performance.md)。最新 67 项 Linux 回归和 85 个正式进程完成，但解码热页及受限路径性能门槛未过；同步基线与其原始负结果继续保留。
+下文代码与历史分支实验使用同步 BranchingCache。有界在线三层路径为独立 TieredCache，见[在线三层实现](online-tiered-cache.md)、[85 进程交错性能表](linux-tiered-hotpath-performance.md)及[历史五轮性能表](linux-tiered-performance.md)。新增动态 GPU 页池、工作区停放与 SSD 副本回收后，5070 完整回归为 96 项、0 跳过；[本轮预算与 SSD 表](linux-budget-ssd-performance.md)另行验收性能，不用回归通过代替吞吐收益。
+
+vLLM 外部 SSD 路径复用框架原生前缀键、GPU/CPU 块所有权及调度，详见[配置与生命周期](linux-vllm-ssd.md)。其测例包含独立请求的前缀重访、半长回滚和共享前缀分叉，不等于 TieredCache 显式 checkpoint 的零重算恢复，也不能将单条活跃 vLLM attention 任意换出 SSD。原生 GPU、原生 CPU offload、原生 FS 与外部 SSD 分别对照。
 
 ## fork、共享与回滚
 
@@ -61,8 +63,8 @@ with BranchingCache(model.config, Path("work/agent-kv"),
 | 要求 | 当前证据 | 尚未完成的验收 |
 | --- | --- | --- |
 | KV 访问监控与热度 | Transformers Cache 路径上的页级读取频次/最近访问、完整身份哈希与代际隔离；TieredCache 使用衰减频次、recency 和共享价值准入 | 基于真实稀疏层/头选择的适配、监控开销单因素消融 |
-| GPU/CPU/SSD 动态迁移 | TieredCache 固定 GPU 热页池、pinned CPU 温页池、SSD 冷页、有界后台 POSIX 批量读写和按层预取 | 在线可写 io_uring、消除同步 GPU 降级等待、跨层迁移重叠及稳定收益；不能以后台 I/O 等同 GPU 无阻塞 |
-| 分配器与集成 | 固定页槽回收、fork/checkpoint 引用共享、私有尾页、分池预算和错误处理 | 完整元数据 RSS 硬预算、内外碎片量化、混合尺寸状态、vLLM/PagedAttention 适配 |
+| GPU/CPU/SSD 动态迁移 | TieredCache GPU 热页池、pinned CPU 温页池、SSD 冷页、后台 POSIX 批量读写和按层预取；完整 forward 边界可实际缩放 GPU 页池 | 在线可写 io_uring、消除同步 GPU 降级等待、跨层迁移重叠及稳定收益；不能以后台 I/O 等同 GPU 无阻塞 |
+| 分配器与集成 | 固定页槽回收、fork/checkpoint 引用共享、私有尾页、分池预算和错误处理；vLLM 外部 SSD tier 复用原生块所有权 | 完整元数据 RSS 硬预算、内外碎片量化、混合尺寸状态、vLLM 活跃上下文换页与服务验收 |
 | 少量配置及性能 | Transformers 显式 Cache 参数，不改框架源文件；真实权重、独立进程 A/B 与完整输出校验 | HTTP 服务/通用插件配置、最大有效上下文、生产并发与实际延迟收益 |
 | 通用性 | RTX 5070 Laptop / WSL2 CUDA 实测；Qwen3 真实权重与 Qwen3/Llama 小随机模型契约测试 | 第二种真实权重、Intel/AMD 与国产加速器、NVLINK/HCCS，以及真实 QSA/GDN 混合架构 |
 

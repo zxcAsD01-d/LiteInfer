@@ -6,6 +6,7 @@
 
 当前只扩展开源框架的 KV 管理，先接入 Transformers 公开 Cache 接口；agent fork/回滚、共享分配与 SSD 读取优化及赛题缺口见 [框架 KV 验收](docs/linux-framework-kv.md)。不修改模型算子或框架源码，不把只读微基准当作完整动态迁移能力。
 新增实验性 [TieredCache 在线三层实现](docs/online-tiered-cache.md)及[五轮真实权重性能表](docs/linux-tiered-performance.md)；功能闭环和吞吐收益分别验收，保留较慢结果。
+新增 [vLLM 0.34.0 外部 SSD 历史前缀 tier](docs/linux-vllm-ssd.md)，复用原生分页、前缀哈希与传输所有权；[预算与 SSD 实测](docs/linux-budget-ssd-performance.md)分别列出 2GiB 总显存目标、动态页池、历史重访/回滚/分叉和失败样本。暂不支持跨重启持久化，也没有超越 DeepInfer KV + 3FS 的实测结论。
 
 一个入口连接 MLX、llama.cpp 等 OpenAI 兼容推理后端，向客户端提供 OpenAI、Anthropic Messages，以及 Valen 决策 API。默认仅监听本机，默认 3 路、支持配置任意正整数 N 并发，带有有界队列、流式背压、API Key 管理和中文控制台。
 

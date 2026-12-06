@@ -1,6 +1,6 @@
 """Online immutable pages: GPU hot set, CPU warm set, deferred SSD backing."""
 from concurrent.futures import Future
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 import errno
 import hashlib
@@ -10,6 +10,8 @@ import secrets
 import sys
 import threading
 import time
+from typing import Protocol
+import weakref
 
 import torch
 
@@ -55,6 +57,11 @@ class _Task:
     write: bool
 
 
+class _CacheClient(Protocol):
+    @property
+    def at_forward_boundary(self) -> bool: ...
+
+
 class _HostPool:
     def __init__(self, budget: int, page_bytes: int, pinned: bool):
         self.capacity = max(0, (budget - 4095) // page_bytes)
@@ -91,6 +98,8 @@ class ManagedPageStore:
         self._tasks: list[_Task] = []
         self._gpu_refs: set[PageRef] = set()
         self._gpu_heap: list[tuple[float, int, int, int, PageRef]] = []
+        self._clients: weakref.WeakSet[_CacheClient] = weakref.WeakSet()
+        self.gpu_generation = 0
         self.closed = self.failed = False
         self.sessions = self._clock = self._workspace = self._checkpoint = 0
         self._counts = dict(reads=0, gpu_hits=0, cpu_hits=0, ssd_reads=0, prefetched_pages=0,
@@ -98,7 +107,9 @@ class ManagedPageStore:
                             io_ns=0, io_wait_ns=0, checksum_ns=0, gpu_demotions=0,
                             cpu_demotions=0, gpu_promotions=0, cpu_promotions=0, admission_rejections=0,
                             peak_pages=0, peak_pending=0,
-                            peak_workspace_bytes=0, peak_checkpoint_bytes=0)
+                            peak_workspace_bytes=0, peak_checkpoint_bytes=0,
+                            gpu_resizes=0, gpu_resize_ns=0, gpu_resize_demoted_pages=0,
+                            disk_copy_reclaims=0, cpu_eviction_budget_clamps=0)
         self._initialize_pools()
 
     def _initialize_pools(self) -> None:
@@ -135,6 +146,64 @@ class ManagedPageStore:
             if not self.sessions:
                 self.close()
 
+    def register_client(self, client: _CacheClient) -> None:
+        with self.lock:
+            self._check()
+            self._clients.add(client)
+
+    def unregister_client(self, client: _CacheClient) -> None:
+        with self.lock:
+            self._clients.discard(client)
+
+    def resize_gpu_budget(self, budget: int) -> dict[str, int]:
+        """Replace the physical pool at a family-wide forward boundary.
+
+        The budget covers this page pool only. Model, scratch and driver memory
+        must be included separately when enforcing an engine-wide target.
+        """
+        if type(budget) is not int or budget < 0 or self.device.type != "cuda":
+            raise ValueError("GPU resize requires CUDA and a nonnegative integer byte budget")
+        with self.lock:
+            self._check()
+            if self.sessions != len(self._clients) or any(
+                    not client.at_forward_boundary for client in self._clients):
+                raise RuntimeError("GPU resize requires every live session at a complete forward boundary")
+            old_bytes = self.gpu.numel()
+            capacity = budget // self.page_bytes
+            started = time.perf_counter_ns()
+            demoted = len(self._gpu_refs) if capacity != len(self.gpu) else 0
+            if capacity != len(self.gpu):
+                self._replace_gpu_pool(capacity)
+                self._counts["gpu_resizes"] += 1
+                self._counts["gpu_resize_demoted_pages"] += demoted
+            self.config = replace(self.config, gpu_bytes=budget)
+            elapsed = time.perf_counter_ns() - started
+            self._counts["gpu_resize_ns"] += elapsed
+            return {"old_pool_bytes": old_bytes, "new_pool_bytes": self.gpu.numel(),
+                    "requested_bytes": budget, "demoted_pages": demoted, "elapsed_ns": elapsed,
+                    "generation": self.gpu_generation}
+
+    def _replace_gpu_pool(self, capacity: int) -> None:
+        try:
+            self.drain()
+            torch.cuda.synchronize(self.device)
+            for ref in list(self._gpu_refs):
+                self._demote_gpu(ref, self._pages[ref])
+            self.drain()
+            self._gpu_heap.clear()
+            self._gpu_free.clear()
+            self.gpu = torch.empty((0, self.page_bytes), dtype=torch.uint8, device=self.device)
+            # Release the old allocation before asking CUDA for the new one.
+            # This also releases unused allocator blocks, not live workspaces.
+            with torch.cuda.device(self.device):
+                torch.cuda.empty_cache()
+            self.gpu = torch.empty((capacity, self.page_bytes), dtype=torch.uint8, device=self.device)
+            self._gpu_free = list(reversed(range(capacity)))
+            self.gpu_generation += 1
+        except Exception:
+            self.failed = True
+            raise
+
     def reserve(self, size: int, checkpoint: bool = False) -> None:
         with self.lock:
             self._check()
@@ -164,12 +233,30 @@ class ManagedPageStore:
         self._generations[slot] += 1
         return PageRef(self._owner, slot, self._generations[slot])
 
-    def _disk_slot(self) -> tuple[int, int]:
+    def _disk_reclaimable(self, protected: set[PageRef]):
+        return [(ref, page) for ref, page in self._pages.items()
+                if ref not in protected and page.disk is not None and page.pending is None
+                and (page.cpu is not None or page.gpu is not None) and page.references > 0]
+
+    def _recycle_disk_copies(self, protected: set[PageRef]) -> None:
+        # Prefer backing copies of hot resident pages; never discard the sole
+        # durable copy or a slot still touched by an in-flight transfer.
+        choices = heapq.nlargest(32, self._disk_reclaimable(protected),
+                                key=lambda item: self._score(item[1]))
+        for _, page in choices:
+            self._disk_free.append(page.disk[0])
+            page.disk, page.checksum = None, None
+        self._counts["disk_copy_reclaims"] += len(choices)
+
+    def _disk_slot(self, protected: set[PageRef]) -> tuple[int, int]:
         if not self._disk_free:
             if len(self._disk_generations) == self.config.disk_bytes // self.page_bytes:
-                raise MemoryError("KV SSD backing budget exhausted")
-            self._disk_free.append(len(self._disk_generations))
-            self._disk_generations.append(0)
+                self._recycle_disk_copies(protected)
+                if not self._disk_free:
+                    raise MemoryError("KV SSD backing budget exhausted; no resident duplicate to reclaim")
+            else:
+                self._disk_free.append(len(self._disk_generations))
+                self._disk_generations.append(0)
         slot = self._disk_free.pop()
         self._disk_generations[slot] += 1
         return slot, self._disk_generations[slot]
@@ -346,7 +433,16 @@ class ManagedPageStore:
             else:
                 dirty.append((ref, page))
         if dirty:
-            self._spill(dirty)
+            protected = {ref for ref, _ in dirty}
+            available = (self.config.disk_bytes // self.page_bytes - len(self._disk_generations)
+                         + len(self._disk_free) + len(self._disk_reclaimable(protected)))
+            if available < len(dirty):
+                self._counts["cpu_eviction_budget_clamps"] += 1
+                if not available and not self.cpu.free and not self._tasks:
+                    raise MemoryError("KV resident and SSD capacity exhausted")
+                dirty = dirty[:available]
+            if dirty:
+                self._spill(dirty)
 
     def _drop_cpu(self, page: _Page) -> None:
         if page.host_event is not None:
@@ -359,9 +455,10 @@ class ManagedPageStore:
         while len(self._tasks) >= self.config.io_depth:
             self.poll(wait=True)
         assigned = []
+        protected = {ref for ref, _ in items}
         try:
             for ref, page in items:
-                page.disk = self._disk_slot()
+                page.disk = self._disk_slot(protected)
                 assigned.append(page)
                 begin = time.perf_counter_ns()
                 page.checksum = hashlib.sha256(self.cpu.view(page.cpu)).digest()
@@ -384,6 +481,9 @@ class ManagedPageStore:
         """Explicitly establish SSD backing; normal append does not call this."""
         with self.lock:
             self._check()
+            self.drain()
+            if len(self._pages) > self.config.disk_bytes // self.page_bytes:
+                raise MemoryError("KV SSD backing budget cannot hold a complete flush snapshot")
             for ref, page in list(self._pages.items()):
                 if page.gpu is not None:
                     self._demote_gpu(ref, page)
@@ -668,7 +768,9 @@ class ManagedPageStore:
                     "page_references": sum(p.references for p in pages),
                     "shared_pages": sum(p.references > 1 for p in pages),
                     "reference_saved_bytes": sum(max(0, p.references - 1) for p in pages) * self.page_bytes,
-                    "gpu_pool_bytes": self.gpu.numel(), "cpu_pool_bytes": self.cpu.raw.numel(),
+                    "gpu_pool_bytes": self.gpu.numel(), "gpu_budget_bytes": self.config.gpu_bytes,
+                    "gpu_pool_generation": self.gpu_generation, "cpu_pool_bytes": self.cpu.raw.numel(),
+                    "disk_backed_pages": sum(p.disk is not None for p in pages),
                     "io_pool_bytes": self.io_pool.raw.numel(),
                     "gpu_resident_pages": sum(p.gpu is not None for p in pages),
                     "cpu_resident_pages": sum(p.cpu is not None for p in pages),

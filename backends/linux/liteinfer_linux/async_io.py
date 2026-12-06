@@ -9,6 +9,7 @@ from pathlib import Path
 import tempfile
 import threading
 import time
+import zlib
 
 
 @dataclass(frozen=True)
@@ -16,6 +17,7 @@ class IOResult:
     calls: int
     bytes: int
     elapsed_ns: int
+    checksums: tuple[int, ...] = ()
 
 
 class _NativeStats(ct.Structure):
@@ -23,14 +25,16 @@ class _NativeStats(ct.Structure):
 
 
 class AsyncPageIO:
-    """One bounded worker; cancellation never frees an executing buffer.
+    """Bounded positional I/O workers; executing buffers stay leased.
 
     The native backend coalesces adjacent file offsets with preadv/pwritev.
     This is background POSIX I/O, not an io_uring implementation.
     """
     def __init__(self, directory: Path, capacity_bytes: int, depth: int,
-                 direct: bool = False, backend: str = "auto", library: Path | None = None):
-        if capacity_bytes <= 0 or depth <= 0:
+                 direct: bool = False, backend: str = "auto", library: Path | None = None,
+                 checksum: bool = False, workers: int = 1):
+        if (capacity_bytes <= 0 or depth <= 0 or type(workers) is not int
+                or workers < 1 or workers > depth):
             raise ValueError("Require a positive file capacity and queue depth")
         self._native, self.fallback_reason = self._load_backend(backend, library)
         self.backend = "native" if self._native is not None else "posix"
@@ -47,7 +51,9 @@ class AsyncPageIO:
             self._file.close()
             raise
         self.capacity_bytes, self.depth, self.direct = capacity_bytes, depth, direct
-        self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="liteinfer-kv-io")
+        self.checksum = checksum
+        self.workers = workers
+        self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="liteinfer-kv-io")
         self._lock = threading.RLock()
         self._slots = threading.BoundedSemaphore(depth)
         self._pending: set[Future[IOResult]] = set()
@@ -135,7 +141,8 @@ class AsyncPageIO:
                 code = ct.get_errno()
                 raise OSError(code, f"Native KV transfer: {os.strerror(code)}")
             calls = stats.calls
-        return IOResult(calls, sum(map(len, buffers)), time.perf_counter_ns() - begin)
+        checksums = tuple(zlib.crc32(view) for view in buffers) if self.checksum else ()
+        return IOResult(calls, sum(map(len, buffers)), time.perf_counter_ns() - begin, checksums)
 
     def _posix(self, offset: int, view: memoryview, write: bool) -> int:
         done = calls = 0

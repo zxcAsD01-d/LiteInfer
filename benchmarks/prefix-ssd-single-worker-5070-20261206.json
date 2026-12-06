@@ -1,0 +1,1743 @@
+{
+  "schema": 1,
+  "status": "complete",
+  "timestamp_utc": "2026-12-06T08:56:55.054776+00:00",
+  "settings": {
+    "block_kib": [
+      256,
+      1024,
+      4096
+    ],
+    "batch": [
+      1,
+      16
+    ],
+    "blocks": 64,
+    "depth": 4,
+    "trials": 5,
+    "direct": true,
+    "checksum": true
+  },
+  "vllm_version": "0.34.0",
+  "native_library_sha256": "47ce7fd625b0c3ef71088f6b8e0c6134ed35e2cc70514c38e45c4e0d0f672f17",
+  "source_sha256": {
+    "scripts/benchmark_prefix_ssd.py": "c28cdb714e1f065508d8164f8c1618f0386a7b5f1d3437299132e4f7ce90b329",
+    "backends/linux/liteinfer_linux/async_io.py": "5968a56d82a4ae2c70e4d1271c43d349b727e32825bb1fc9d7906edaa1013f45",
+    "backends/linux/liteinfer_linux/prefix_ssd.py": "1cdd76b7690b7844120190235ee6aa9306c815d297bd6d9079356712cf42c2f0"
+  },
+  "scope": "WSL guest ext4; storage-only, same aligned buffers and direct flag, no fsync durability. One LiteInfer I/O worker vs depth FS batch workers. LiteInfer CRC32 setting recorded; FS has no stored CRC. Lookup compares resident hash vs synchronous filesystem metadata, not vLLM async lookup scheduler. Warm recent dataset; direct guest I/O does not establish cold host NAND. Not DeepInfer/3FS.",
+  "runs": [
+    {
+      "block_kib": 256,
+      "batch": 1,
+      "trial": 0,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.010220586002105847,
+        "cpu_seconds": 0.01147692400000011
+      },
+      "read": {
+        "seconds": 0.009391543993842788,
+        "cpu_seconds": 0.0061289260000001455
+      },
+      "lookup_ns_per_key": 6096.8621875,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 256,
+      "batch": 1,
+      "trial": 0,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.019012894001207314,
+        "cpu_seconds": 0.010295187999999955
+      },
+      "read": {
+        "seconds": 0.026924814999802038,
+        "cpu_seconds": 0.010743689999999972
+      },
+      "lookup_ns_per_key": 224.265,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 16777216,
+        "write_bytes": 16777216,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 16777216
+      }
+    },
+    {
+      "block_kib": 256,
+      "batch": 1,
+      "trial": 1,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.019463863005512394,
+        "cpu_seconds": 0.00956594200000005
+      },
+      "read": {
+        "seconds": 0.023156161987571977,
+        "cpu_seconds": 0.00848670600000001
+      },
+      "lookup_ns_per_key": 228.04375,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 16777216,
+        "write_bytes": 16777216,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 16777216
+      }
+    },
+    {
+      "block_kib": 256,
+      "batch": 1,
+      "trial": 1,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.009320956000010483,
+        "cpu_seconds": 0.009212419000000027
+      },
+      "read": {
+        "seconds": 0.010838532994966954,
+        "cpu_seconds": 0.005132640000000022
+      },
+      "lookup_ns_per_key": 6384.7234375,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 256,
+      "batch": 1,
+      "trial": 2,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.00816850399132818,
+        "cpu_seconds": 0.009925198999999996
+      },
+      "read": {
+        "seconds": 0.011447226002928801,
+        "cpu_seconds": 0.006676004000000013
+      },
+      "lookup_ns_per_key": 6795.1209375,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 256,
+      "batch": 1,
+      "trial": 2,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.018706296003074385,
+        "cpu_seconds": 0.010451231000000005
+      },
+      "read": {
+        "seconds": 0.0235708149994025,
+        "cpu_seconds": 0.009640442000000027
+      },
+      "lookup_ns_per_key": 221.3590625,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 16777216,
+        "write_bytes": 16777216,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 16777216
+      }
+    },
+    {
+      "block_kib": 256,
+      "batch": 1,
+      "trial": 3,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.028429861005861312,
+        "cpu_seconds": 0.012980961000000013
+      },
+      "read": {
+        "seconds": 0.028708701007417403,
+        "cpu_seconds": 0.012622257999999942
+      },
+      "lookup_ns_per_key": 264.518125,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 16777216,
+        "write_bytes": 16777216,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 16777216
+      }
+    },
+    {
+      "block_kib": 256,
+      "batch": 1,
+      "trial": 3,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.014187858992954716,
+        "cpu_seconds": 0.012451779000000052
+      },
+      "read": {
+        "seconds": 0.013042915001278743,
+        "cpu_seconds": 0.007374711999999839
+      },
+      "lookup_ns_per_key": 6156.045,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 256,
+      "batch": 1,
+      "trial": 4,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.013643986007082276,
+        "cpu_seconds": 0.012088450000000028
+      },
+      "read": {
+        "seconds": 0.012177454991615377,
+        "cpu_seconds": 0.006992982999999953
+      },
+      "lookup_ns_per_key": 6436.1165625,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 256,
+      "batch": 1,
+      "trial": 4,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.028510085001471452,
+        "cpu_seconds": 0.011635411999999956
+      },
+      "read": {
+        "seconds": 0.027444414008641616,
+        "cpu_seconds": 0.010616396999999944
+      },
+      "lookup_ns_per_key": 235.3146875,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 16777216,
+        "write_bytes": 16777216,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 16777216
+      }
+    },
+    {
+      "block_kib": 256,
+      "batch": 16,
+      "trial": 0,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.008283468006993644,
+        "cpu_seconds": 0.007255460000000102
+      },
+      "read": {
+        "seconds": 0.005902754011913203,
+        "cpu_seconds": 0.002085475999999975
+      },
+      "lookup_ns_per_key": 6088.6125,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 256,
+      "batch": 16,
+      "trial": 0,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.011316332995193079,
+        "cpu_seconds": 0.005464002000000079
+      },
+      "read": {
+        "seconds": 0.008314102000440471,
+        "cpu_seconds": 0.0045533540000000094
+      },
+      "lookup_ns_per_key": 226.124375,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 16777216,
+        "write_bytes": 16777216,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 16777216
+      }
+    },
+    {
+      "block_kib": 256,
+      "batch": 16,
+      "trial": 1,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.010989752001478337,
+        "cpu_seconds": 0.005295891999999913
+      },
+      "read": {
+        "seconds": 0.011178290005773306,
+        "cpu_seconds": 0.0048500739999999265
+      },
+      "lookup_ns_per_key": 230.56375,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 16777216,
+        "write_bytes": 16777216,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 16777216
+      }
+    },
+    {
+      "block_kib": 256,
+      "batch": 16,
+      "trial": 1,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.0089028789952863,
+        "cpu_seconds": 0.006639487999999805
+      },
+      "read": {
+        "seconds": 0.0075665449985535815,
+        "cpu_seconds": 0.002265443999999839
+      },
+      "lookup_ns_per_key": 6449.6825,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 256,
+      "batch": 16,
+      "trial": 2,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.009669238002970815,
+        "cpu_seconds": 0.009693700000000138
+      },
+      "read": {
+        "seconds": 0.007328896987019107,
+        "cpu_seconds": 0.002646027000000384
+      },
+      "lookup_ns_per_key": 6205.2103125,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 256,
+      "batch": 16,
+      "trial": 2,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.012870720005594194,
+        "cpu_seconds": 0.006858867000000046
+      },
+      "read": {
+        "seconds": 0.010159454992390238,
+        "cpu_seconds": 0.005890074999999939
+      },
+      "lookup_ns_per_key": 232.5390625,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 16777216,
+        "write_bytes": 16777216,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 16777216
+      }
+    },
+    {
+      "block_kib": 256,
+      "batch": 16,
+      "trial": 3,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.011788542004069313,
+        "cpu_seconds": 0.005647772999999745
+      },
+      "read": {
+        "seconds": 0.010868723999010399,
+        "cpu_seconds": 0.005251421000000089
+      },
+      "lookup_ns_per_key": 259.14625,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 16777216,
+        "write_bytes": 16777216,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 16777216
+      }
+    },
+    {
+      "block_kib": 256,
+      "batch": 16,
+      "trial": 3,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.011049759006709792,
+        "cpu_seconds": 0.00896844699999999
+      },
+      "read": {
+        "seconds": 0.005777292011771351,
+        "cpu_seconds": 0.0029078889999998303
+      },
+      "lookup_ns_per_key": 6941.215,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 256,
+      "batch": 16,
+      "trial": 4,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.00907440901210066,
+        "cpu_seconds": 0.008478757999999864
+      },
+      "read": {
+        "seconds": 0.008979700010968372,
+        "cpu_seconds": 0.003852563000000142
+      },
+      "lookup_ns_per_key": 7354.6846875,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 256,
+      "batch": 16,
+      "trial": 4,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 16777216,
+      "write": {
+        "seconds": 0.012781191995600238,
+        "cpu_seconds": 0.0059542579999996015
+      },
+      "read": {
+        "seconds": 0.01253739399544429,
+        "cpu_seconds": 0.006343983999999914
+      },
+      "lookup_ns_per_key": 451.01875,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 16777216,
+        "write_bytes": 16777216,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 16777216
+      }
+    },
+    {
+      "block_kib": 1024,
+      "batch": 1,
+      "trial": 0,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.020904524993966334,
+        "cpu_seconds": 0.015770474999999617
+      },
+      "read": {
+        "seconds": 0.019658826990053058,
+        "cpu_seconds": 0.00950005900000006
+      },
+      "lookup_ns_per_key": 6869.8646875,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 1024,
+      "batch": 1,
+      "trial": 0,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.048209890999714844,
+        "cpu_seconds": 0.024885241999999863
+      },
+      "read": {
+        "seconds": 0.051458106987411156,
+        "cpu_seconds": 0.02473504300000018
+      },
+      "lookup_ns_per_key": 226.264375,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 67108864,
+        "write_bytes": 67108864,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 67108864
+      }
+    },
+    {
+      "block_kib": 1024,
+      "batch": 1,
+      "trial": 1,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.050028529003611766,
+        "cpu_seconds": 0.024588744999999967
+      },
+      "read": {
+        "seconds": 0.05370450000918936,
+        "cpu_seconds": 0.02433849900000018
+      },
+      "lookup_ns_per_key": 246.416875,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 67108864,
+        "write_bytes": 67108864,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 67108864
+      }
+    },
+    {
+      "block_kib": 1024,
+      "batch": 1,
+      "trial": 1,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.01834692900592927,
+        "cpu_seconds": 0.012420361999999852
+      },
+      "read": {
+        "seconds": 0.018732671000179835,
+        "cpu_seconds": 0.007139278999999998
+      },
+      "lookup_ns_per_key": 6361.2534375,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 1024,
+      "batch": 1,
+      "trial": 2,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.02820670600340236,
+        "cpu_seconds": 0.010728097999999964
+      },
+      "read": {
+        "seconds": 0.018820897996192798,
+        "cpu_seconds": 0.0073268440000000545
+      },
+      "lookup_ns_per_key": 6297.33625,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 1024,
+      "batch": 1,
+      "trial": 2,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.04884976299945265,
+        "cpu_seconds": 0.024631563000000245
+      },
+      "read": {
+        "seconds": 0.05001805200299714,
+        "cpu_seconds": 0.023705408999999733
+      },
+      "lookup_ns_per_key": 223.828125,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 67108864,
+        "write_bytes": 67108864,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 67108864
+      }
+    },
+    {
+      "block_kib": 1024,
+      "batch": 1,
+      "trial": 3,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.05229909899935592,
+        "cpu_seconds": 0.024842936000000204
+      },
+      "read": {
+        "seconds": 0.05022822799219284,
+        "cpu_seconds": 0.022558923000000064
+      },
+      "lookup_ns_per_key": 245.098125,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 67108864,
+        "write_bytes": 67108864,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 67108864
+      }
+    },
+    {
+      "block_kib": 1024,
+      "batch": 1,
+      "trial": 3,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.018993367993971333,
+        "cpu_seconds": 0.011026966999999832
+      },
+      "read": {
+        "seconds": 0.01943736600514967,
+        "cpu_seconds": 0.008029227999999833
+      },
+      "lookup_ns_per_key": 6228.7428125,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 1024,
+      "batch": 1,
+      "trial": 4,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.01704419098678045,
+        "cpu_seconds": 0.011170020000000225
+      },
+      "read": {
+        "seconds": 0.01768932399863843,
+        "cpu_seconds": 0.006511806000000231
+      },
+      "lookup_ns_per_key": 6522.11125,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 1024,
+      "batch": 1,
+      "trial": 4,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.04297099700488616,
+        "cpu_seconds": 0.02291283700000024
+      },
+      "read": {
+        "seconds": 0.04897790899849497,
+        "cpu_seconds": 0.0230238410000001
+      },
+      "lookup_ns_per_key": 227.4475,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 67108864,
+        "write_bytes": 67108864,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 67108864
+      }
+    },
+    {
+      "block_kib": 1024,
+      "batch": 16,
+      "trial": 0,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.018270642001880333,
+        "cpu_seconds": 0.009531303999999796
+      },
+      "read": {
+        "seconds": 0.01133406900044065,
+        "cpu_seconds": 0.0038472759999996775
+      },
+      "lookup_ns_per_key": 6159.9053125,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 1024,
+      "batch": 16,
+      "trial": 0,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.03849285100295674,
+        "cpu_seconds": 0.018107291000000192
+      },
+      "read": {
+        "seconds": 0.029897066007833928,
+        "cpu_seconds": 0.01665838399999986
+      },
+      "lookup_ns_per_key": 232.81625,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 67108864,
+        "write_bytes": 67108864,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 67108864
+      }
+    },
+    {
+      "block_kib": 1024,
+      "batch": 16,
+      "trial": 1,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.04445076901174616,
+        "cpu_seconds": 0.018033602999999676
+      },
+      "read": {
+        "seconds": 0.03157817600003909,
+        "cpu_seconds": 0.016468812000000277
+      },
+      "lookup_ns_per_key": 226.5046875,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 67108864,
+        "write_bytes": 67108864,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 67108864
+      }
+    },
+    {
+      "block_kib": 1024,
+      "batch": 16,
+      "trial": 1,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.011785258000600152,
+        "cpu_seconds": 0.006891083999999381
+      },
+      "read": {
+        "seconds": 0.011676560010528192,
+        "cpu_seconds": 0.0035934019999999123
+      },
+      "lookup_ns_per_key": 6190.4215625,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 1024,
+      "batch": 16,
+      "trial": 2,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.014697815000545233,
+        "cpu_seconds": 0.008822710000000455
+      },
+      "read": {
+        "seconds": 0.01270842801022809,
+        "cpu_seconds": 0.003554514000000175
+      },
+      "lookup_ns_per_key": 6454.01,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 1024,
+      "batch": 16,
+      "trial": 2,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.037536658011958934,
+        "cpu_seconds": 0.017713492000000386
+      },
+      "read": {
+        "seconds": 0.029806816994096152,
+        "cpu_seconds": 0.016943608000000054
+      },
+      "lookup_ns_per_key": 235.366875,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 67108864,
+        "write_bytes": 67108864,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 67108864
+      }
+    },
+    {
+      "block_kib": 1024,
+      "batch": 16,
+      "trial": 3,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.037962998991133645,
+        "cpu_seconds": 0.018282427000000823
+      },
+      "read": {
+        "seconds": 0.029815730013069697,
+        "cpu_seconds": 0.01707768599999948
+      },
+      "lookup_ns_per_key": 238.39875,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 67108864,
+        "write_bytes": 67108864,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 67108864
+      }
+    },
+    {
+      "block_kib": 1024,
+      "batch": 16,
+      "trial": 3,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.011531156007549725,
+        "cpu_seconds": 0.007476795000000536
+      },
+      "read": {
+        "seconds": 0.010736565993283875,
+        "cpu_seconds": 0.002986323000000013
+      },
+      "lookup_ns_per_key": 6125.185,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 1024,
+      "batch": 16,
+      "trial": 4,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.011356929011526518,
+        "cpu_seconds": 0.006914482999999194
+      },
+      "read": {
+        "seconds": 0.012403706001350656,
+        "cpu_seconds": 0.00319727899999922
+      },
+      "lookup_ns_per_key": 6403.4759375,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 1024,
+      "batch": 16,
+      "trial": 4,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 67108864,
+      "write": {
+        "seconds": 0.045025039013125934,
+        "cpu_seconds": 0.017838184000000368
+      },
+      "read": {
+        "seconds": 0.029586560995085165,
+        "cpu_seconds": 0.016669908999999983
+      },
+      "lookup_ns_per_key": 247.0428125,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 67108864,
+        "write_bytes": 67108864,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 67108864
+      }
+    },
+    {
+      "block_kib": 4096,
+      "batch": 1,
+      "trial": 0,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.09301744498952758,
+        "cpu_seconds": 0.018603914999999915
+      },
+      "read": {
+        "seconds": 0.0522998429951258,
+        "cpu_seconds": 0.010114491000000392
+      },
+      "lookup_ns_per_key": 6258.00625,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 4096,
+      "batch": 1,
+      "trial": 0,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.16491708499961533,
+        "cpu_seconds": 0.07290009499999961
+      },
+      "read": {
+        "seconds": 0.1358811819955008,
+        "cpu_seconds": 0.07287456800000047
+      },
+      "lookup_ns_per_key": 258.5959375,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 268435456,
+        "write_bytes": 268435456,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 268435456
+      }
+    },
+    {
+      "block_kib": 4096,
+      "batch": 1,
+      "trial": 1,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.18260425599873997,
+        "cpu_seconds": 0.07742434199999959
+      },
+      "read": {
+        "seconds": 0.13795397699868772,
+        "cpu_seconds": 0.07430243099999956
+      },
+      "lookup_ns_per_key": 229.1221875,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 268435456,
+        "write_bytes": 268435456,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 268435456
+      }
+    },
+    {
+      "block_kib": 4096,
+      "batch": 1,
+      "trial": 1,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.08348446500895079,
+        "cpu_seconds": 0.02159019800000017
+      },
+      "read": {
+        "seconds": 0.055792186001781374,
+        "cpu_seconds": 0.01936600600000027
+      },
+      "lookup_ns_per_key": 7192.2996875,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 4096,
+      "batch": 1,
+      "trial": 2,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.0862241040013032,
+        "cpu_seconds": 0.019701975999999455
+      },
+      "read": {
+        "seconds": 0.05333537700062152,
+        "cpu_seconds": 0.01339026600000004
+      },
+      "lookup_ns_per_key": 6531.9765625,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 4096,
+      "batch": 1,
+      "trial": 2,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.19526582599792164,
+        "cpu_seconds": 0.08384656199999974
+      },
+      "read": {
+        "seconds": 0.14931127200543415,
+        "cpu_seconds": 0.08508749900000012
+      },
+      "lookup_ns_per_key": 234.570625,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 268435456,
+        "write_bytes": 268435456,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 268435456
+      }
+    },
+    {
+      "block_kib": 4096,
+      "batch": 1,
+      "trial": 3,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.18065921700326726,
+        "cpu_seconds": 0.07472632999999984
+      },
+      "read": {
+        "seconds": 0.13717955599713605,
+        "cpu_seconds": 0.07196721800000017
+      },
+      "lookup_ns_per_key": 242.56,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 268435456,
+        "write_bytes": 268435456,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 268435456
+      }
+    },
+    {
+      "block_kib": 4096,
+      "batch": 1,
+      "trial": 3,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.0956797779945191,
+        "cpu_seconds": 0.019494680000001097
+      },
+      "read": {
+        "seconds": 0.051024417000007816,
+        "cpu_seconds": 0.010637251000000347
+      },
+      "lookup_ns_per_key": 6229.60875,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 4096,
+      "batch": 1,
+      "trial": 4,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.10964263600180857,
+        "cpu_seconds": 0.02208590100000052
+      },
+      "read": {
+        "seconds": 0.0562075279885903,
+        "cpu_seconds": 0.01444373800000065
+      },
+      "lookup_ns_per_key": 6432.21,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 4096,
+      "batch": 1,
+      "trial": 4,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.19560347498918418,
+        "cpu_seconds": 0.0756392039999998
+      },
+      "read": {
+        "seconds": 0.14080960499995854,
+        "cpu_seconds": 0.07306656999999994
+      },
+      "lookup_ns_per_key": 227.8384375,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 268435456,
+        "write_bytes": 268435456,
+        "io_calls": 128,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 268435456
+      }
+    },
+    {
+      "block_kib": 4096,
+      "batch": 16,
+      "trial": 0,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.07556800699967425,
+        "cpu_seconds": 0.011213801000000245
+      },
+      "read": {
+        "seconds": 0.04431248499895446,
+        "cpu_seconds": 0.00676826900000016
+      },
+      "lookup_ns_per_key": 6488.7059375,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 4096,
+      "batch": 16,
+      "trial": 0,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.15000808000331745,
+        "cpu_seconds": 0.0652606880000004
+      },
+      "read": {
+        "seconds": 0.11060501099564135,
+        "cpu_seconds": 0.06457966500000012
+      },
+      "lookup_ns_per_key": 233.5046875,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 268435456,
+        "write_bytes": 268435456,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 268435456
+      }
+    },
+    {
+      "block_kib": 4096,
+      "batch": 16,
+      "trial": 1,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.15698279200296383,
+        "cpu_seconds": 0.06423277700000085
+      },
+      "read": {
+        "seconds": 0.11390153400134295,
+        "cpu_seconds": 0.06614086399999941
+      },
+      "lookup_ns_per_key": 238.3940625,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 268435456,
+        "write_bytes": 268435456,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 268435456
+      }
+    },
+    {
+      "block_kib": 4096,
+      "batch": 16,
+      "trial": 1,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.08304860000498593,
+        "cpu_seconds": 0.01081345699999936
+      },
+      "read": {
+        "seconds": 0.04309829100384377,
+        "cpu_seconds": 0.0065092109999991266
+      },
+      "lookup_ns_per_key": 6600.243125,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 4096,
+      "batch": 16,
+      "trial": 2,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.09319204901112244,
+        "cpu_seconds": 0.010687200999999646
+      },
+      "read": {
+        "seconds": 0.04472300800262019,
+        "cpu_seconds": 0.006480024000000029
+      },
+      "lookup_ns_per_key": 6550.608125,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 4096,
+      "batch": 16,
+      "trial": 2,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.16254751000087708,
+        "cpu_seconds": 0.06401447100000013
+      },
+      "read": {
+        "seconds": 0.10900178799056448,
+        "cpu_seconds": 0.06239910699999918
+      },
+      "lookup_ns_per_key": 329.7703125,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 268435456,
+        "write_bytes": 268435456,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 268435456
+      }
+    },
+    {
+      "block_kib": 4096,
+      "batch": 16,
+      "trial": 3,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.14939946599770337,
+        "cpu_seconds": 0.06414077900000059
+      },
+      "read": {
+        "seconds": 0.11185225199733395,
+        "cpu_seconds": 0.06544022199999944
+      },
+      "lookup_ns_per_key": 220.0775,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 268435456,
+        "write_bytes": 268435456,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 268435456
+      }
+    },
+    {
+      "block_kib": 4096,
+      "batch": 16,
+      "trial": 3,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.0924228110088734,
+        "cpu_seconds": 0.012308603000001028
+      },
+      "read": {
+        "seconds": 0.04311515099834651,
+        "cpu_seconds": 0.0065617979999998965
+      },
+      "lookup_ns_per_key": 6541.0975,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 4096,
+      "batch": 16,
+      "trial": 4,
+      "mode": "vllm_fs",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.08431234600720927,
+        "cpu_seconds": 0.010963261999998863
+      },
+      "read": {
+        "seconds": 0.045267456996953115,
+        "cpu_seconds": 0.005814958000000203
+      },
+      "lookup_ns_per_key": 6462.9325,
+      "all_bytes_crc_equal": true,
+      "stats": null
+    },
+    {
+      "block_kib": 4096,
+      "batch": 16,
+      "trial": 4,
+      "mode": "liteinfer",
+      "status": "complete",
+      "payload_bytes": 268435456,
+      "write": {
+        "seconds": 0.17460989201208577,
+        "cpu_seconds": 0.06957072400000008
+      },
+      "read": {
+        "seconds": 0.1134635869966587,
+        "cpu_seconds": 0.06778159799999983
+      },
+      "lookup_ns_per_key": 228.494375,
+      "all_bytes_crc_equal": true,
+      "stats": {
+        "queries": 3200,
+        "hits": 3200,
+        "retries": 0,
+        "evictions": 0,
+        "stores": 64,
+        "loads": 64,
+        "failed_jobs": 0,
+        "read_bytes": 268435456,
+        "write_bytes": 268435456,
+        "io_calls": 8,
+        "checksum_failures": 0,
+        "blocks": 64,
+        "capacity_blocks": 64,
+        "pending_jobs": 0,
+        "backend": "native",
+        "direct": true,
+        "checksum": true,
+        "capacity_bytes": 268435456
+      }
+    }
+  ],
+  "executed_sources_unchanged": true,
+  "native_library_unchanged": true
+}

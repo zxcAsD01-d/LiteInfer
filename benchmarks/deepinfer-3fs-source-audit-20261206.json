@@ -1,0 +1,48 @@
+{
+  "timestamp_utc": "2026-12-06T09:09:19.893918+00:00",
+  "target": "DeepInfer production KV cache + 3FS",
+  "sources": [
+    {
+      "repository": "DeepInfer",
+      "revision": "68f0edbe7f273b2465303b014a5b763b0d3643df",
+      "path": "README.md",
+      "url": "https://github.com/deepseek-ai/DeepInfer/blob/68f0edbe7f273b2465303b014a5b763b0d3643df/README.md",
+      "sha256": "3108aa9f990376a6b75d6635851c8ee9c0b24756b4873c58de12daaba57b368a"
+    },
+    {
+      "repository": "DeepInfer",
+      "revision": "68f0edbe7f273b2465303b014a5b763b0d3643df",
+      "path": "doc/inference_deployment_qa.md",
+      "url": "https://github.com/deepseek-ai/DeepInfer/blob/68f0edbe7f273b2465303b014a5b763b0d3643df/doc/inference_deployment_qa.md",
+      "sha256": "038022ec008fef209b06a001ce35f31a169b39ee685bff18697bfcd95409d83e"
+    },
+    {
+      "repository": "3FS",
+      "revision": "e23f2af4a0c39a4270888737a35a7327a5e59a5d",
+      "path": "README.md",
+      "url": "https://github.com/deepseek-ai/3FS/blob/e23f2af4a0c39a4270888737a35a7327a5e59a5d/README.md",
+      "sha256": "af8025b09e96026bf0460964a2154310ef0bc1f5ec63e3d0447caf882bc8620a"
+    },
+    {
+      "repository": "3FS",
+      "revision": "e23f2af4a0c39a4270888737a35a7327a5e59a5d",
+      "path": "src/lib/api/UsrbIo.md",
+      "url": "https://github.com/deepseek-ai/3FS/blob/e23f2af4a0c39a4270888737a35a7327a5e59a5d/src/lib/api/UsrbIo.md",
+      "sha256": "26934252fc64080bceaa296df6b59ebac79417dfa07a726b4a129a526abe679e"
+    }
+  ],
+  "findings": {
+    "production_kv_manager_fully_open_sourced": false,
+    "deepinfer_supported_model_at_revision": "DeepSeek-V4.1-Flash",
+    "deepinfer_documented_hardware": [
+      "NVIDIA SM100",
+      "Huawei Ascend 950"
+    ],
+    "production_design": "Metadata hash-chain matching; shared-memory asynchronous fetch from dedicated 3FS storage; layer-wise device swap-in. This is documented architecture, not a locally reproduced service.",
+    "3fs_full_baseline_run": false,
+    "deepinfer_kv_3fs_baseline_run": false,
+    "local_storage_microbench_is_replacement_baseline": false,
+    "outperforms_target_verified": false
+  },
+  "scope": "Source audit only. No comparison with distributed production headline throughput. RTX 5070/Qwen3 local tests do not establish DeepInfer/3FS performance."
+}

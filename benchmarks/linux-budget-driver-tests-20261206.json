@@ -1,0 +1,22 @@
+{
+  "timestamp_utc": "2026-12-06T10:33:11.351424+00:00",
+  "status": "complete",
+  "tests_run": 17,
+  "source_sha256": {
+    "tests/test_benchmark_linux_budget.py": "00dd9dd1aecb5055c4cb884e4b404d7b971aa1fa9e845ecdb67d3f3ac2072abf",
+    "tests/test_report_linux_budget.py": "449edf505505266444b9f19ba32d38b0c43265cf89265302745df478ec2c6531",
+    "scripts/benchmark_linux_budget.py": "988603e2f8b75c2999f1ff1cfcc1e8e38f89afcdcd6dc947f1c9e11105c987b8",
+    "scripts/benchmark_vllm_budget.py": "28f204d2b168a68ce2b55c1e5361a9a2d23305f4ca4f04e79e02b117f8f924bb",
+    "scripts/benchmark_linux_inference.py": "26a3f7543bfbf4ac41056a4ad3ac2981389bd88fa5dd6c9fc7584414a6f09dc7",
+    "scripts/report_linux_budget.py": "76f2a01b56a12eb024371e999e3ce4e02caeeb33ba4d872061077f4643276d1f"
+  },
+  "executed_sources_unchanged": true,
+  "environment": {
+    "python": "3.9.6",
+    "platform": "Darwin"
+  },
+  "scope": "Host-side driver and evidence-parser tests; not a CUDA test.",
+  "skipped": [],
+  "errors": [],
+  "failures": []
+}

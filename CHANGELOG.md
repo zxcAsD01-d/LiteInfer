@@ -10,7 +10,10 @@
 - 同步分页路径新增连续槽位合并读取与逐页校验，保留逐页消融；真实权重下对照 GPU 复制、分页重放及共享分支，不将这些历史结果称为自动前缀哈希、GPU 热页动态迁移或 vLLM 接入完成。
 - 新增独立 `TieredCache`：有界 GPU 热页、pinned CPU 温页与 SSD 冷页，衰减热度/共享价值准入、按层预取、后台原生 `preadv/pwritev` 批量读写和 Triton 页 gather；同族 fork/快照/回滚共享满页。该在线路径仍有同步 GPU 降级等待，尚未使用可写 io_uring。
 - 新增页与 SSD 槽位双代际、I/O/DMA 生命周期保护、错误传播及取消任务的物理队列上限；预算分开覆盖 payload、工作区和 checkpoint，Python 索引只作基数约束和浅层计量。
-- 保存 5070 上五轮独立进程矩阵、完整输出一致性、百万生命周期操作和独立 CUDA trace；[性能表](docs/linux-tiered-performance.md)保留负结果与旧版恢复补丁。性能门槛、vLLM、真实 QSA 及服务长跑另行验收，实验不自动替换默认后端。
+- 新增完整 forward 边界的 GPU 物理页池缩放、按需工作区与会话停放；SSD 满时仅回收有其他有效副本且无在途 I/O 的 backing，不丢弃最后有效副本。
+- 新增 vLLM 0.34.0 外部 SSD tier：复用原生块所有权与前缀哈希，使用有界常驻索引、LRU、CRC32、槽位代际及批量后台 I/O；不修改框架源码。历史仅在同一引擎内保留，尚无跨重启恢复或多引擎共享。
+- 新增[整引擎 2GiB、动态预算与历史 KV 实测](docs/linux-budget-ssd-performance.md)，保留失败、超时、超额及容量拒绝；分别对照原生 vLLM、CPU offload、原生 FS 与外部 SSD。没有超越 DeepInfer KV + 3FS 的实测结论。
+- 保存 5070 上五轮独立进程矩阵、完整输出一致性、百万生命周期操作和独立 CUDA trace；[性能表](docs/linux-tiered-performance.md)保留负结果与旧版恢复补丁。性能门槛、vLLM 活跃序列换页与服务、真实 QSA 及长跑另行验收，实验不自动替换默认后端。
 
 ## 1.1.0 · 2026-12-05
 

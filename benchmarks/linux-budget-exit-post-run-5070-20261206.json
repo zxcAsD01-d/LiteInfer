@@ -1,0 +1,73 @@
+{
+  "status": "complete",
+  "timestamp_utc": "2026-12-06T10:35:32.105068+00:00",
+  "all_latest_sources_match": true,
+  "source_sha256": {
+    "backends/linux/liteinfer_linux/__init__.py": "a9d3ba525df9696ae1a45bb6eb098b7ab9934986b5694f47820fe319f28e7355",
+    "backends/linux/liteinfer_linux/async_io.py": "4103c4690c07824300d3810187d7b18e4a84fc1e26256f9d5df9386b21cd3a7a",
+    "backends/linux/liteinfer_linux/branch_cache.py": "c245155f5b13458af0b6f3655417e542e427d6e709f4a52b9a175f033e69d958",
+    "backends/linux/liteinfer_linux/cache_config.py": "d6f4744a44d3f156c408082e0f1d34505a490106fac5d1b456407eb9f0ea00fd",
+    "backends/linux/liteinfer_linux/common.py": "8b0f9c9d2d59bbefc6370b32af76f927f0ef1536bf02ee23b5ee6a5d5c18e417",
+    "backends/linux/liteinfer_linux/fused.py": "17b883fcbd27eb9164e70a3fccc8321e12622ab76d35fe13edb50cc2313ae4fd",
+    "backends/linux/liteinfer_linux/geometry.py": "03068a072e0916cd0bda89f12068790f64480a87d40c2c2b97f0d102a5abf8a8",
+    "backends/linux/liteinfer_linux/hf_cache.py": "4ffd7ab19179d3ca0eb0a05ba185011f8f0320aa73d6e9f44d5a3b29d36f089a",
+    "backends/linux/liteinfer_linux/live_store.py": "1f38ab2b495a011deb3c4dcaec07f93bbbf8876901c2f94ce1d67222947bc58f",
+    "backends/linux/liteinfer_linux/managed_store.py": "0f6f1529c641fb7d099963082882e018056e0258a98b9feae9ff6de77123fcf5",
+    "backends/linux/liteinfer_linux/memory.py": "9e2e5a098f4be5aac95160b57d744d4d955d7b5ba9d4e75f640127cad8b14a94",
+    "backends/linux/liteinfer_linux/page_kernels.py": "e0fde4e554e2ba03d5d5bf44719aa8a6f6ae22dbc23035308657bb24513f7cde",
+    "backends/linux/liteinfer_linux/pager.py": "13489f4b7effbf4492a7f53ab98589bd4ca57a5d8c3e7b08b6712fc3b4065f23",
+    "backends/linux/liteinfer_linux/policies.py": "a6ff1da7e823fdf0a51ad031a696330a91f8818eb30167137530e4bad210373c",
+    "backends/linux/liteinfer_linux/prefix_ssd.py": "31ec5c92e0119d13459fb9ae7255f6345787c0a56cc6353e18adefc2cf88347f",
+    "backends/linux/liteinfer_linux/qsa.py": "72bf4bc75971ec030efb37d2065cffcf7c463b4ebc0023be94355f1785b83603",
+    "backends/linux/liteinfer_linux/shared_store.py": "095f9ed0d054ee764383101bc0efa28d3d6081ea2d85f27b4ba7e970154d22e6",
+    "backends/linux/liteinfer_linux/storage.py": "6d28f72eccb3e881331fb75142bc81c24addcd02b439e58983192138c967847f",
+    "backends/linux/liteinfer_linux/storage_bench.py": "3471eaf5ddca3aa0d1ffad235c0ec58d4ab0951021e50269e58e8fb8e739aab1",
+    "backends/linux/liteinfer_linux/tiered.py": "7e1edc1ec8b75db28ed0f4d90208a9547073d400c6f639786a97bfee5cb1249e",
+    "backends/linux/liteinfer_linux/tiered_cache.py": "8a165f0a4fa601bf4486b16e2faff50b6fcd22b42a91bfcfc2dd74dfdbb091bd",
+    "backends/linux/liteinfer_linux/traces.py": "7e328cb0bbacac201c6e952c6f50a31f8faff349121b537b32a9bcd04f06a553",
+    "backends/linux/liteinfer_linux/vllm_config.py": "1f3e9691eac4d5a93b1b36990be8f6a4f912392e9cca057aedf27cddd2b3813f",
+    "backends/linux/liteinfer_linux/vllm_ssd.py": "bc6822cfcaf9262915dff2406b33adf69f85ac377165bfe48ce5e8c791e504ee",
+    "backends/linux/tests/test_async_io.py": "234eadab93a26252b0278d2c04fe38d581a8ab4afb79e0ad781d68fa23ba73a5",
+    "backends/linux/tests/test_branch_cache.py": "ff4f427e652c44a0d19c61f78d871672997aed6afda98e031be9699559b9571c",
+    "backends/linux/tests/test_cache_budget.py": "7554d5f10afdf720afaa0c09d107652164fed21af4db1b95b9d92dab04c60cc0",
+    "backends/linux/tests/test_disk_reclaim.py": "0e232e99fad0e6604b740f7a5c4439987e3520f676ba0249f45b304c9dfa56fa",
+    "backends/linux/tests/test_fused.py": "ed916079fe75973b58ba54d88619dbefac6d8190895a2b260976c134e2e99d8d",
+    "backends/linux/tests/test_hf_cache.py": "a0242e32e5479b0c01eae1b4469103d549ab38c0632b1ca8748ab43a9d39edc4",
+    "backends/linux/tests/test_linux_kv.py": "7e7525aef165d5cd59aae76693f54c6e6dbc27f7def3cbefec8c4afbf396fd06",
+    "backends/linux/tests/test_live_store.py": "e142752b60846235218ba72121988e4ac1f349bfb3fa6f37a387721c0dc7a7a4",
+    "backends/linux/tests/test_prefix_ssd.py": "e037fc496e7d460499ab8084bc66f6999064c539cfcc1249d52ccd5ab54d2455",
+    "backends/linux/tests/test_shared_store.py": "94766b9076b259f71811ec5b857f5f6e6b2e7478d6ae04477e6511aa2b21d7ac",
+    "backends/linux/tests/test_storage.py": "a10fa8e12b92a175b7db0f64fcc9fc1d6b838ffcac9e66c970c2263627b1366c",
+    "backends/linux/tests/test_tiered_cache.py": "8b6d41b4b13c6402aeddcd3af3b66442f65391972eccab863b36c6110790a0cc",
+    "backends/linux/tests/test_vllm_config.py": "7f92ccfa098986d5dd1202179d0327e79e631855bb7fb08587813783b98e9d88",
+    "backends/linux/tests_vllm/test_ssd_tier.py": "90e65e820f2042084704836f28589a47ff45c02b28a55860ef52a87b01684ddf",
+    "scripts/benchmark_linux_budget.py": "988603e2f8b75c2999f1ff1cfcc1e8e38f89afcdcd6dc947f1c9e11105c987b8",
+    "scripts/benchmark_linux_inference.py": "26a3f7543bfbf4ac41056a4ad3ac2981389bd88fa5dd6c9fc7584414a6f09dc7",
+    "scripts/benchmark_vllm_budget.py": "28f204d2b168a68ce2b55c1e5361a9a2d23305f4ca4f04e79e02b117f8f924bb",
+    "backends/linux/liteinfer_linux/native/store.c": "ba6b76d78d5065e5133000c995ab8d13ace714b4222f5049c490fb1905c81dc7",
+    "backends/linux/liteinfer_linux/native/transfer.c": "8a8269cb8a5f1ad0f5eca69da4dbf2950979ae801cedef20e8e9d058ea1b1d0c"
+  },
+  "model_files_sha256": {
+    "config.json": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
+    "generation_config.json": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2",
+    "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  "native_library_sha256": "47ce7fd625b0c3ef71088f6b8e0c6134ed35e2cc70514c38e45c4e0d0f672f17",
+  "raw_probe_sha256": "b296e13e3ed48ad65092c55a0ee91dd028c1e3af40a837368fd323dcc502377f",
+  "worker_exit_codes": [
+    0,
+    0
+  ],
+  "worker_statuses": [
+    "complete",
+    "complete"
+  ],
+  "scope": "Independent verification of the revised exit-status driver on two real vLLM workers; not a replacement for the three-trial performance cohorts.",
+  "publication": {
+    "raw_sha256": "f253fe26f2c7abf17aa071fd55d94b0aa70bad3095f2498d16f79062b8f33cdc",
+    "redaction": "String path redaction only; numerical results, status and fingerprints retained."
+  }
+}

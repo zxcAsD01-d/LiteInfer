@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "status": "complete",
+  "timestamp_utc": "2026-12-06T10:35:32.105068+00:00",
+  "post_run_sources_match": true,
+  "post_run_evidence": [
+    "benchmarks/linux-budget-post-run-5070-20261206.json",
+    "benchmarks/linux-budget-exit-post-run-5070-20261206.json"
+  ],
+  "source_archives_sha256": {
+    "benchmarks/sources/linux-budget-report-20261206.tar.gz": "d988e5f657bf7b505d9c5545c4c86ddaee44b460ab3a7348479c14db1afb5941",
+    "benchmarks/sources/linux-budget-report-final-20261206.tar.gz": "b6b6cdf0b9ae27fac7f48468733acf3405b5eaf00ec12e0a39a5bab1124914a8",
+    "benchmarks/sources/linux-budget-ssd-20261206.tar.gz": "96be3ebdcf204dd85a643b050861be58e704d60a38bd64d9ddab8da14594dcf3",
+    "benchmarks/sources/linux-budget-ssd-config-20261206.tar.gz": "1584002f06e04d1bb38f833d9384798c7673bb46fbe574b80e787bd344dffdc6",
+    "benchmarks/sources/linux-budget-ssd-exit-20261206.tar.gz": "328cd72e3f8fcab08863934c27931b78893c54ee0a263af864066074558c159c",
+    "benchmarks/sources/linux-budget-ssd-final-20261206.tar.gz": "b0df356d75689e1da040d6887fdd2ec9a07ddd15e0eeba87bc8bb69bd9110c65",
+    "benchmarks/sources/linux-budget-ssd-reclaim-20261206.tar.gz": "89bef84bd0516ca425fad415a9538d5975b05d2f454b7bdcf722eb64bf425255",
+    "benchmarks/sources/linux-budget-ssd-tuned-20261206.tar.gz": "3f768b5c6664e6a38eea08939efd4a0195c8c20cd16cac554ce156cbc2454e16",
+    "benchmarks/sources/linux-budget-ssd-window-20261206.tar.gz": "6b0cb99a6dd663efb340f764d01940986543b50dfc97c02c00ee9deb85666a3a",
+    "benchmarks/sources/prefix-ssd-single-worker-20261206.tar.gz": "227a229c8c055d3eb22386896f8796dd485da2c64a16cef5e54178025d3799a8"
+  },
+  "evidence_sha256": {
+    "benchmarks/linux-budget-capacity-5070-20261206.json": "c3a4768d599ef6c694ee44754585291bd8bebc6e67cea594abea17ab52857f43",
+    "benchmarks/linux-budget-driver-tests-20261206.json": "875211e321da4950b49d7a6106ec64c1e7428592335007c6b214873128dba7ca",
+    "benchmarks/linux-budget-exit-post-run-5070-20261206.json": "7476139da4a5b95990e3694ba546df482374fc6f97eae2b8e4db08ac4b8d1684",
+    "benchmarks/linux-budget-exit-probe-5070-20261206.json": "318a7539215b3beee50866365e574246708aaceb5ba8dccc9d8178cd3a4265b8",
+    "benchmarks/linux-budget-gqa-calibration-5070-20261206.json": "d4bfd5df0ce128e010a3d8d842080746d1e73ac61e3d9e2311370e3695ff661b",
+    "benchmarks/linux-budget-gqa-small-calibration-5070-20261206.json": "e2ead40d54ea8feabee00a75cec47d0913fc7eee757eef6753f550819bdeeaac",
+    "benchmarks/linux-budget-hf-before-reclaim-5070-20261206.json": "938844296b6f3d8a47b9c1f6e907afee30778162b3b0d5ec8ef167b2a0576dc3",
+    "benchmarks/linux-budget-history-4g-5070-20261206.json": "9bff4798b764fa694b49ee2949a88148a277b7b394ef97692be0a3ddc481d699",
+    "benchmarks/linux-budget-history-busy-calibration-5070-20261206.json": "85f02e6f57fa8d3d310e96a8ce67f4917b5d3f9610455bdb07c6e79eaf84eab2",
+    "benchmarks/linux-budget-history-tuned-2g-5070-20261206.json": "46b25e2cf425f06df7b0e1a4fea1e38af0695dd2cb08221622ee27a8d81c1b44",
+    "benchmarks/linux-budget-hotfit-5070-20261206.json": "c4cf77c7388de0d466c7920eec1fd03d2a9fd7e1bdcbf32ff7d1bcf57795de08",
+    "benchmarks/linux-budget-metadata-cleanup-5070-20261206.json": "ba4ed5e0a0de4606739e5bca4a4ac2bcdde4170a04dd988874bb78c1c9454e10",
+    "benchmarks/linux-budget-package-restoration-5070-20261206.json": "348a8f8268e60fd7171c30f43fd9b11d94f1d19677e7b221ec7eba095effbbdf",
+    "benchmarks/linux-budget-post-run-5070-20261206.json": "44f7e3f999106aa6b86193a9b591eb08009b6dd6761500ee08935a4efe3e4f78",
+    "benchmarks/linux-budget-reclaim-probe-5070-20261206.json": "2262f3cdc41c0b39f5cac651525f990cf30fc632771df0f740e8e8d2ddc16650",
+    "benchmarks/linux-budget-reference-5070-20261206.json": "ee10715f118a7810f077b48457ff8b64a157251dd05ea09ff04e41db4efee441",
+    "benchmarks/linux-budget-regression-5070-20261206.json": "c37a16c15a9f789c4b2e0c47f7832ad975ffae07fa7fe108db6a0af4c1cdaf50",
+    "benchmarks/linux-budget-throughput-5070-20261206.json": "0ffbe69a829f4a2c3d9f4251ea51878403879a5c605fbe3196f5a29282a31f38",
+    "benchmarks/linux-budget-triton-calibration-5070-20261206.json": "437343f7f198ebc73eab51a9f1a2bdba4aac1e3a01eef2d4e651ec29380489ad",
+    "benchmarks/linux-budget-vllm-auto-calibration-5070-20261206.json": "db35350e51a5901676879a5e09b9413209b750daa43d69dabb49b8e2c107dec1",
+    "benchmarks/linux-budget-vllm-capacity-5070-20261206.json": "75cf0b43c138d8c550121afa7a6f60a145dcb7ee3deeb00d4722c1fb105b72ec",
+    "benchmarks/linux-budget-vllm-contract-5070-20261206.json": "180ade873fd450cf0756b856c6f844a824953733617f96af55a62bac0bf082d2",
+    "benchmarks/linux-budget-vllm-contract-tuned-5070-20261206.json": "f0f9028304e63319ebd63bb3e3d3bb1d608a5fcfdbf55803ef5781dba639d772",
+    "benchmarks/linux-budget-vllm-contract-window-5070-20261206.json": "bd976ec9822ce20f9dabf3055759f8cbf8b7a73fa5ffc1f0fa52e1fed2d9557c",
+    "benchmarks/prefix-ssd-parallel-direct-5070-20261206.json": "213d03a1363c04f326691f4ab38cd4b9e5f980afaf8c9c10cd2a12d52c5cb029",
+    "benchmarks/prefix-ssd-single-worker-5070-20261206.json": "7ec3d1d5d0d42ee386568f6ea81dbad6874c1a5c03289451a2a3c6991b4e8cd5",
+    "benchmarks/deepinfer-3fs-source-audit-20261206.json": "b3838fb57487aeb329d56ad365f330df7a9f953d91af8e2730bb126dbf8dcb55"
+  },
+  "test_suites": {
+    "Linux CUDA": {
+      "evidence": "benchmarks/linux-budget-regression-5070-20261206.json",
+      "status": "complete",
+      "tests_run": 96
+    },
+    "vLLM window contract": {
+      "evidence": "benchmarks/linux-budget-vllm-contract-window-5070-20261206.json",
+      "status": "complete",
+      "tests_run": 3
+    },
+    "vLLM tuned contract": {
+      "evidence": "benchmarks/linux-budget-vllm-contract-tuned-5070-20261206.json",
+      "status": "complete",
+      "tests_run": 3
+    },
+    "Driver and report": {
+      "evidence": "benchmarks/linux-budget-driver-tests-20261206.json",
+      "status": "complete",
+      "tests_run": 17
+    }
+  },
+  "scope": "Frozen execution cohorts; includes negative, calibration, timeout and resource-rejected rows. A complete experiment is not a passed performance goal or a DeepInfer/3FS comparison."
+}

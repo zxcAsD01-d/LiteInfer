@@ -91,6 +91,8 @@ python scripts/benchmark_linux_tiered.py \
 `profile_linux_tiered.py` 另外输出 CUDA/CPU trace；trace 样本不混入正式性能统计。WSL2 guest O_DIRECT 只能说明绕过 guest page cache，不能证明裸机 SSD 或冷 NAND 性能。
 
 完整表格见 [在线三层性能表](linux-tiered-performance.md)。表中保留初版负结果，并提供恢复旧源码的补丁；未完成和失败的调试试跑不混入五轮统计。
+后续热路径改动、预算和边界见[设计说明](tiered-hotpath-design.md)，另用
+[85 个交错独立进程](linux-tiered-hotpath-performance.md)复测，不覆盖首轮原始结果。
 
 ## 后续门槛
 

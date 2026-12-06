@@ -1,0 +1,29 @@
+{
+  "all_recorded_source_hashes_match": true,
+  "driver_sha256": "d10b0a88918ea10ed97ff098b12e67d330b6bd648cb4c2bf5d221b5c65ccd1e2",
+  "model_files_sha256": {
+    "config.json": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
+    "generation_config.json": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2",
+    "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  "native_library_sha256": "47ce7fd625b0c3ef71088f6b8e0c6134ed35e2cc70514c38e45c4e0d0f672f17",
+  "report_rows": {
+    "linux-tiered-branches-b9d7852-5070-20261206.json": 15,
+    "linux-tiered-branches-hotpath-5070-20261206.json": 25,
+    "linux-tiered-decode-b9d7852-5070-20261206.json": 15,
+    "linux-tiered-decode-hotpath-5070-20261206.json": 30
+  },
+  "report_sha256": {
+    "linux-tiered-branches-b9d7852-5070-20261206.json": "1a88a6c201109ff8e1e6679aae950a8d26e429800ad009852e4c75b6ab6a242b",
+    "linux-tiered-branches-hotpath-5070-20261206.json": "d53af17a108ceeb885e5b0ac307307d32d97d69c38cc3d5f7fa651a57bcd7697",
+    "linux-tiered-decode-b9d7852-5070-20261206.json": "d196dc3ead95d116c6c018176e4c77b66ee1fed6279c6dd9d51d00afafee823c",
+    "linux-tiered-decode-hotpath-5070-20261206.json": "77557a1675df873d7737a3b469d21d09b4a2ccc6c37f9925dca29767ad841877"
+  },
+  "schema": 1,
+  "scope": "Independent post-run model, source, native-library and driver digest verification",
+  "status": "complete",
+  "timestamp_utc": "2026-12-06T07:37:57.408977+00:00"
+}

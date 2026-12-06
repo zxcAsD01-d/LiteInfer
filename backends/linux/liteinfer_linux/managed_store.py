@@ -180,7 +180,6 @@ class ManagedPageStore:
         page.heat = page.heat * math.exp2(-age / self.config.heat_half_life) + 1
         page.touched, page.reads = self._clock, page.reads + 1
         page.last_access_ns = time.monotonic_ns()
-        self._rank_gpu(ref, page)
 
     def _gpu_key(self, page: _Page) -> float:
         if self.config.policy == "lru":
@@ -208,6 +207,11 @@ class ManagedPageStore:
             ref = item[-1]
             page = self._pages.get(ref)
             if page is None or page.gpu is None or page.references <= 0 or page.rank_version != item[-2]:
+                continue
+            # Reads only increase the priority, so an old entry is a lower
+            # bound. Refresh it at eviction instead of pushing on every read.
+            if page.touched != item[1]:
+                self._rank_gpu(ref, page)
                 continue
             held.append(item)
             if ref not in protected and page.pending is None:
@@ -260,6 +264,7 @@ class ManagedPageStore:
             if page.gpu is not None:
                 self._gpu_refs.add(ref)
             self._touch(ref, page)
+            self._rank_gpu(ref, page)
             self._counts["peak_pages"] = max(self._counts["peak_pages"], len(self._pages))
             return ref
 
@@ -493,6 +498,28 @@ class ManagedPageStore:
             if stream.cuda_stream != page.gpu_stream:
                 stream.wait_event(page.gpu_event)
         return page.gpu
+
+    def gpu_slots(self, refs: list[PageRef]) -> tuple[list[tuple[int, int]], list[tuple[PageRef, int]]]:
+        """Resolve one gather under the caller's store lock and CUDA stream."""
+        self._check()
+        hot, cold, waited = [], [], set()
+        stream = torch.cuda.current_stream(self.device) if self.device.type == "cuda" else None
+        for ordinal, ref in enumerate(refs):
+            page = self._pages.get(ref)
+            if page is None or page.references <= 0:
+                raise KeyError("Released, stale or foreign page reference")
+            self._touch(ref, page)
+            if page.gpu is None:
+                cold.append((ref, ordinal))
+                continue
+            hot.append((page.gpu, ordinal))
+            event = page.gpu_event
+            if event is not None and stream.cuda_stream != page.gpu_stream and id(event) not in waited:
+                stream.wait_event(event)
+                waited.add(id(event))
+        self._counts["reads"] += len(refs)
+        self._counts["gpu_hits"] += len(hot)
+        return hot, cold
 
     def host_page(self, ref: PageRef) -> torch.Tensor:
         with self.lock:

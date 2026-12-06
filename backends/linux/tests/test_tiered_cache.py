@@ -280,6 +280,64 @@ class TieredCacheTests(unittest.TestCase):
             self.cache(config)
 
     @unittest.skipUnless(torch.cuda.is_available(), "Requires CUDA validation host")
+    def test_fused_decode_preserves_strided_batched_kv_and_page_boundaries(self):
+        for dtype in (torch.float32, torch.bfloat16):
+            for budget in (0, 128 * 4096):
+                cache = TieredCache(self.config(), self.limits(gpu_bytes=budget),
+                                    CacheScope("fused-test"), dtype=dtype, batch_size=2, device="cuda")
+                self.addCleanup(cache.close)
+                histories = [None, None]
+                for count in (1, 1, 1, 1, 3, 1, 1, 1, 5, 1, 1):
+                    keys = torch.randn(2, 2, count, 32, device="cuda", dtype=dtype)[..., ::2]
+                    values = torch.randn(2, count, 2, 16, device="cuda", dtype=dtype).transpose(1, 2)
+                    for layer in range(2):
+                        previous = histories[layer]
+                        expected = (keys, values) if previous is None else tuple(
+                            torch.cat((old, new), dim=-2) for old, new in zip(previous, (keys, values)))
+                        actual = cache.update(keys, values, layer)
+                        for value, reference in zip(actual, expected):
+                            torch.testing.assert_close(value, reference, rtol=0, atol=0)
+                        histories[layer] = expected
+                cache.checkpoint("complete")
+                child = cache.fork()
+                self.addCleanup(child.close)
+                for layer in range(2):
+                    actual = child.update(keys[..., :1, :], values[..., :1, :], layer)
+                    for value, previous, added in zip(actual, histories[layer], (keys, values)):
+                        expected = torch.cat((previous, added[..., :1, :]), dim=-2)
+                        torch.testing.assert_close(value, expected, rtol=0, atol=0)
+                child.close()
+                cache.rollback("complete")
+                cache.close()
+
+    @unittest.skipUnless(torch.cuda.is_available(), "Requires CUDA validation host")
+    def test_page_tables_reuse_invalidate_and_release_their_budget(self):
+        cache = self.cache(device="cuda", gpu_bytes=128 * 4096)
+        value = torch.ones(1, 2, 5, 16, device="cuda")
+        for layer in range(2):
+            cache.update(value, value, layer)
+        for _ in range(2):
+            for layer in range(2):
+                cache.update(value[..., :1, :], value[..., :1, :], layer)
+        self.assertEqual(cache.stats()["page_table_uploads"], 2)
+        self.assertEqual(cache.stats()["page_table_hits"], 2)
+        cache.checkpoint("seven")
+        for layer in range(2):
+            cache.update(value[..., :1, :], value[..., :1, :], layer)
+        self.assertEqual(cache.stats()["page_table_uploads"], 4)
+        cache.rollback("seven")
+        for layer in range(2):
+            cache.update(value[..., :2, :], value[..., :2, :], layer)
+            refs = cache.layers[layer].pages
+            expected = torch.tensor([(cache.store._pages[ref].gpu, i) for i, ref in enumerate(refs)]).T
+            actual = cache.workspace.tables[layer].device[:, :len(refs)].cpu()
+            torch.testing.assert_close(actual, expected, rtol=0, atol=0)
+        self.assertEqual(cache.stats()["page_table_uploads"] + cache.stats()["page_table_hits"], 8)
+        cache.reset()
+        self.assertEqual(cache.stats()["workspace_bytes"], 0)
+        self.assertEqual(cache.workspace.tables, {})
+
+    @unittest.skipUnless(torch.cuda.is_available(), "Requires CUDA validation host")
     def test_hot_admission_heap_is_bounded_and_sibling_cuda_streams_are_safe(self):
         limits = self.limits(gpu_bytes=4 * 4096, cpu_bytes=5 * 4096)
         store = ManagedPageStore(limits, 4096, torch.device("cuda:0"))
@@ -308,6 +366,40 @@ class TieredCacheTests(unittest.TestCase):
         with torch.cuda.stream(torch.cuda.Stream()):
             self.continuation(model, [prefix], suffix, child)
         self.continuation(model, [prefix], suffix, cache)
+
+    @unittest.skipUnless(torch.cuda.is_available(), "Requires CUDA validation host")
+    def test_batched_access_and_lazy_heap_match_current_eviction_priorities(self):
+        source = torch.ones(4096, dtype=torch.uint8, device="cuda")
+        identity = BlockIdentity("scope", "sequence", 0, 0, 4, "uint8", (4096,))
+        for policy in ("lru", "reuse"):
+            store = ManagedPageStore(self.limits(gpu_bytes=16 * 4096, policy=policy),
+                                     4096, torch.device("cuda:0"))
+            self.addCleanup(store.close)
+            refs = [store.put(replace(identity, sequence=str(i)), source) for i in range(8)]
+            initial_heap = len(store._gpu_heap)
+            for step in range(40):
+                accessed = refs[step % len(refs):]
+                before = store.stats()
+                hot, cold = store.gpu_slots(accessed)
+                self.assertEqual(hot, [(store._pages[ref].gpu, i) for i, ref in enumerate(accessed)])
+                self.assertEqual(cold, [])
+                self.assertEqual(store.stats()["reads"] - before["reads"], len(accessed))
+                self.assertEqual(store.stats()["gpu_hits"] - before["gpu_hits"], len(accessed))
+            self.assertEqual(len(store._gpu_heap), initial_heap)
+            store.retain(refs[0])
+            store.retain(refs[1])
+            store.release(refs[1])
+            protected = {refs[2]}
+            expected = min((r for r in refs if r not in protected),
+                           key=lambda r: (store._gpu_key(store._pages[r]), store._pages[r].touched, r.slot))
+            self.assertEqual(store._gpu_victim(protected)[0], expected)
+            with self.assertRaises(MemoryError):
+                store._gpu_victim(set(refs))
+            self.assertLessEqual(len(store._gpu_heap), 4 * len(refs))
+            store.release(refs[0])
+            store.release(refs[-1])
+            with self.assertRaises(KeyError):
+                store.gpu_slots([refs[-1]])
 
     @unittest.skipUnless(torch.cuda.is_available(), "Requires CUDA validation host")
     def test_dense_scan_does_not_repromote_the_entire_history_each_step(self):

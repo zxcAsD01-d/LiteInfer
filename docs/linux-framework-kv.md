@@ -2,7 +2,7 @@
 
 本页的 Linux 路径只扩展开源 Transformers 的公开 `Cache` 接口，不自建模型算子或推理引擎，不修改框架源文件。macOS/MLX 路线已恢复，相关缓存能力单独验证；本页接口不因此自动支持 macOS。接口属于 v1.1.0 之后的未发布主分支能力。
 
-下文的代码与历史分支实验使用同步 `BranchingCache`。新增的有界 GPU/CPU/SSD 在线路径为独立 `TieredCache`，支持热页准入、后台批量读写与按层预取，见[在线三层实现](online-tiered-cache.md)及[五轮性能表](linux-tiered-performance.md)。同步基线与其原始负结果继续保留。
+下文的代码与历史分支实验使用同步 `BranchingCache`。新增的有界 GPU/CPU/SSD 在线路径为独立 `TieredCache`，支持热页准入、后台批量读写与按层预取，见[在线三层实现](online-tiered-cache.md)、[本轮交错性能表](linux-tiered-hotpath-performance.md)及[历史五轮性能表](linux-tiered-performance.md)。最新 67 项 Linux 回归和 85 个正式进程完成，但解码热页及受限路径性能门槛未过；同步基线与其原始负结果继续保留。
 
 ## fork、共享与回滚
 

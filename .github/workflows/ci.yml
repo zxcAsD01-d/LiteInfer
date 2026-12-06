@@ -69,8 +69,9 @@ jobs:
           python scripts/report_linux_inference.py
           python scripts/report_linux_branches.py
           python scripts/report_linux_tiered.py --check-sources
-          python -m unittest discover -s tests -p test_report_linux_tiered.py -v
-          git diff --exit-code -- docs/linux-inference-performance.md docs/linux-branches-performance.md docs/linux-tiered-performance.md
+          python scripts/report_linux_tiered_hotpath.py
+          python -m unittest discover -s tests -p 'test_report_linux_tiered*.py' -v
+          git diff --exit-code -- docs/linux-inference-performance.md docs/linux-branches-performance.md docs/linux-tiered-performance.md docs/linux-tiered-hotpath-performance.md
   macos-gateway:
     runs-on: macos-latest
     steps:

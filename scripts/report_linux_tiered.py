@@ -8,12 +8,15 @@ import math
 from pathlib import Path
 import re
 from statistics import median
+import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 STEM = "linux-tiered-{}-5070-20261206.json"
 MODES = {"decode": {"dynamic_gpu", "dynamic_cpu_offload", "paged", "tiered_hot",
                     "tiered_constrained", "tiered_direct"},
          "branches": {"dynamic_gpu", "paged", "tiered_hot", "tiered_constrained", "tiered_direct"}}
+SOURCE_SNAPSHOT = ROOT / "benchmarks/sources/tiered-b9d7852.tar.gz"
+SOURCE_SNAPSHOT_SHA256 = "80aef11d08459e7d8a1d3d4ebfd55eb1be84cdc46828f5eec491cc1211037d1c"
 
 
 def finite(value, positive=False):
@@ -35,6 +38,37 @@ def execution_sources(data):
     if any(Path(name).is_absolute() or ".." in Path(name).parts for name in sources):
         raise ValueError("Unsafe source evidence path")
     return {name: value for name, value in sources.items() if not Path(name).name.startswith("._")}
+
+
+def snapshot_sources(path=None, expected_sha256=None):
+    """Frozen executed sources, independent of later worktree changes."""
+    if path is None:
+        path, expected_sha256 = SOURCE_SNAPSHOT, SOURCE_SNAPSHOT_SHA256
+    if expected_sha256 is None or hashlib.sha256(path.read_bytes()).hexdigest() != expected_sha256:
+        raise ValueError("Historical source snapshot digest differs")
+    with tarfile.open(path, "r:gz") as archive:
+        sources = {}
+        for member in archive.getmembers():
+            if member.isdir():
+                continue
+            if (not member.isfile() or Path(member.name).is_absolute()
+                    or ".." in Path(member.name).parts or member.name in sources):
+                raise ValueError("Unsafe or duplicate historical source entry")
+            with archive.extractfile(member) as file:
+                sources[member.name] = file.read()
+    return sources
+
+
+def verify_sources(data, historical=True, sources=None):
+    """Check old evidence against its archive, or new runs against the tree."""
+    frozen = sources if sources is not None else snapshot_sources() if historical else None
+    for name, expected in execution_sources(data).items():
+        try:
+            actual = frozen[name] if frozen is not None else (ROOT / name).read_bytes()
+        except (KeyError, OSError) as error:
+            raise ValueError(f"Missing executed source: {name}") from error
+        if hashlib.sha256(actual).hexdigest() != expected:
+            raise ValueError(f"Executed source differs: {name}")
 
 
 def validate_matrix(data):
@@ -123,7 +157,7 @@ def validate_store(row, settings):
             raise ValueError("Invalid constrained GPU budget or absent SSD reads")
 
 
-def read(path: Path, check_sources: bool):
+def read(path: Path, check_sources: bool, historical=True, sources=None):
     data = json.loads(path.read_text())
     if data["status"] != "complete" or any(row["status"] != "complete" for row in data["runs"]):
         raise ValueError(f"Incomplete or invalid benchmark: {path}")
@@ -135,6 +169,12 @@ def read(path: Path, check_sources: bool):
             or any(data["settings"].get(k) != v for k, v in required.items())):
         raise ValueError("This report template requires the documented 2K Qwen3 matrix")
     validate_matrix(data)
+    known = sources if sources is not None else snapshot_sources()
+    expected_sources = {name for name in known if name.startswith("backends/linux/")}
+    expected_sources.update("scripts/" + name for name in ("benchmark_linux_inference.py",
+                            "benchmark_linux_tiered.py", "build_linux_native.py"))
+    if set(execution_sources(data)) != expected_sources:
+        raise ValueError("Missing or unexpected executed source coverage")
     groups = defaultdict(list)
     references = {}
     for row in data["runs"]:
@@ -149,9 +189,7 @@ def read(path: Path, check_sources: bool):
         if len(rows) < 5 or len({row["trial"] for row in rows}) != len(rows):
             raise ValueError("Require at least five distinct process trials per group")
     if check_sources:
-        for name, expected in execution_sources(data).items():
-            if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != expected:
-                raise ValueError(f"Executed source differs: {name}")
+        verify_sources(data, historical, sources)
     return data, groups
 
 
@@ -185,7 +223,7 @@ def before_section(groups):
                      f"{median(io_metric(r, 'gpu_promotions') for r in old):.0f} | "
                      f"{median(io_metric(r, 'gpu_promotions') for r in current):.0f} |")
     lines.extend(["", "原始负结果保存在 `benchmarks/*before-admission*20261206.json`。",
-        "[恢复补丁](../benchmarks/patches/tiered-before-admission.patch)从当前源代码恢复该旧实现，",
+        "[恢复补丁](../benchmarks/patches/tiered-before-admission.patch)从冻结的 b9d7852 源码归档恢复该旧实现，",
         "可逐文件核对旧报告中实际源码的 SHA256。原始清单另含早期 macOS 归档的 `._*`",
         "AppleDouble 元数据摘要；保留原始 JSON，但这些二进制元数据不作为源码发布或执行。",
         "另有调试中止和失败试跑保留在测试工作目录，未纳入正式五轮。"])

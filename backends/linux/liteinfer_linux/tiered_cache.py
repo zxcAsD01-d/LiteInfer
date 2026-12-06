@@ -23,6 +23,42 @@ class _State:
     initialized: bool
 
 
+class _PageTable:
+    """Budgeted immutable-until-replaced GPU page map for one layer."""
+    def __init__(self, store: ManagedPageStore, count: int):
+        self.store, self.bytes = store, count * 32
+        self.rows: list[tuple[int, int]] = []
+        self.event: torch.cuda.Event | None = None
+        self.uploads = self.hits = 0
+        store.reserve(self.bytes)
+        try:
+            self.host = torch.empty((2, count), dtype=torch.int64, pin_memory=True)
+            self.array = self.host.numpy()
+            self.device = torch.empty_like(self.host, device=store.device)
+        except BaseException:
+            store.unreserve(self.bytes)
+            raise
+
+    def resolve(self, rows: list[tuple[int, int]]) -> torch.Tensor:
+        if rows == self.rows:
+            self.hits += 1
+            return self.device
+        if self.event is not None:
+            self.event.synchronize()
+        for index, (slot, ordinal) in enumerate(rows):
+            self.array[0, index], self.array[1, index] = slot, ordinal
+        self.device.copy_(self.host, non_blocking=True)
+        self.event = torch.cuda.Event()
+        self.event.record(torch.cuda.current_stream(self.store.device))
+        self.rows, self.uploads = rows, self.uploads + 1
+        return self.device
+
+    def close(self) -> None:
+        if self.event is not None:
+            self.event.synchronize()
+        self.store.unreserve(self.bytes)
+
+
 class _Workspace:
     """One borrowed attention output per session, reused on one CUDA stream."""
     def __init__(self, store: ManagedPageStore, shape: tuple[int, ...], dtype: torch.dtype):
@@ -33,6 +69,7 @@ class _Workspace:
         self.event: torch.cuda.Event | None = None
         self.copy_ready: torch.cuda.Event | None = None
         self.stream: int | None = None
+        self.tables: dict[int, _PageTable] = {}
 
     def bind_stream(self) -> None:
         if self.store.device.type == "cuda":
@@ -69,31 +106,51 @@ class _Workspace:
             raise
         self.bytes = size
 
-    def scatter(self, source: torch.Tensor, rows: list[tuple[int, int]], output: torch.Tensor) -> None:
-        from .page_kernels import scatter_pages
-        if not rows:
+    def scatter(self, source: torch.Tensor, rows: list[tuple[int, int]], output: torch.Tensor,
+                append: tuple[torch.Tensor, torch.Tensor, torch.Tensor, int, int] | None = None,
+                layer: int | None = None) -> None:
+        from .page_kernels import scatter_appended_pages, scatter_pages
+        if not rows and append is None:
             return
+        count = len(rows)
+        metadata = self._metadata(rows, layer)
+        batch, heads, tokens, width = self.shape
+        elements = 2 * batch * heads * tokens * width
+        span = torch.profiler.record_function("liteinfer.gather_kernel") if self.store.config.trace else nullcontext()
+        with span:
+            if append is None:
+                scatter_pages(source.view(self.dtype), metadata, output, count,
+                              elements, tokens, width, output.shape[-2])
+            else:
+                tail, keys, values, pages, tail_tokens = append
+                scatter_appended_pages(source.view(self.dtype), metadata, output, count,
+                                       elements, self.shape, pages, tail_tokens, tail, keys, values)
+
+    def _metadata(self, rows: list[tuple[int, int]], layer: int | None) -> torch.Tensor:
+        if not rows:
+            return self.device_metadata
+        if layer is not None:
+            if layer not in self.tables:
+                self.tables[layer] = _PageTable(self.store, self.metadata.shape[1])
+            return self.tables[layer].resolve(rows)
         if self.event is not None:
             self.event.synchronize()
-        count = len(rows)
         meta = self.metadata.numpy()
         for index, (slot, ordinal) in enumerate(rows):
             meta[0, index], meta[1, index] = slot, ordinal
         self.device_metadata.copy_(self.metadata, non_blocking=True)
         self.event = torch.cuda.Event()
         self.event.record(torch.cuda.current_stream(self.store.device))
-        batch, heads, tokens, width = self.shape
-        elements = 2 * batch * heads * tokens * width
-        span = torch.profiler.record_function("liteinfer.gather_kernel") if self.store.config.trace else nullcontext()
-        with span:
-            scatter_pages(source.view(self.dtype), self.device_metadata, output, count,
-                          elements, tokens, width, output.shape[-2])
+        return self.device_metadata
 
     def close(self) -> None:
         if self.event is not None:
             self.event.synchronize()
         if self.copy_ready is not None:
             self.copy_ready.synchronize()
+        for table in self.tables.values():
+            table.close()
+        self.tables.clear()
         self.output = self.staging = self.metadata = self.device_metadata = None
         self.host_staging = self.host_array = None
         self.store.unreserve(self.bytes)
@@ -142,14 +199,19 @@ class _TieredLayer(PagedLayer):
         if not self.is_initialized:
             self.lazy_initialization(keys, values)
         initial = self.length == 0
+        fused = (not initial and self.device.type == "cuda" and keys.shape[-2] == 1
+                 and self.tail_tokens + 1 < self.shape[-2])
         span = torch.profiler.record_function("liteinfer.append") if self.store.config.trace else nullcontext()
         with span:
-            self._append(keys, values)
+            if fused:
+                self.length, self.tail_tokens = self.length + 1, self.tail_tokens + 1
+            else:
+                self._append(keys, values)
         if initial:
             return keys, values
         span = torch.profiler.record_function("liteinfer.materialize") if self.store.config.trace else nullcontext()
         with span:
-            history = self._materialize()
+            history = self._materialize((keys, values) if fused else None)
         return history[0], history[1]
 
     def _append(self, keys: torch.Tensor, values: torch.Tensor) -> None:
@@ -170,29 +232,28 @@ class _TieredLayer(PagedLayer):
                 self.tail_tokens = 0
         self.length += count
 
-    def _materialize(self) -> torch.Tensor:
+    def _materialize(self, appended: tuple[torch.Tensor, torch.Tensor] | None = None) -> torch.Tensor:
         self.workspace.initialize()
         batch, heads, tokens, width = self.shape
         elements = 2 * batch * heads * self.length * width
         output = self.workspace.output[:elements].view(2, batch, heads, self.length, width)
         with self.store.lock:
             if self.device.type == "cuda":
-                self._cuda_pages(output)
+                self._cuda_pages(output, appended)
             else:
                 for index, ref in enumerate(self.pages):
                     self.store.gpu_slot(ref)
                     output[..., index * tokens:(index + 1) * tokens, :].copy_(
                         self._pair(self.store.host_page(ref)))
-            if self.tail_tokens:
+            if self.tail_tokens and appended is None:
                 output[..., -self.tail_tokens:, :].copy_(self._pair(self.raw)[..., :self.tail_tokens, :])
         return output
 
-    def _cuda_pages(self, output: torch.Tensor) -> None:
-        hot, cold = [], []
-        for index, ref in enumerate(self.pages):
-            slot = self.store.gpu_slot(ref)
-            (cold if slot is None else hot).append((ref, index) if slot is None else (slot, index))
-        self.workspace.scatter(self.store.gpu, hot, output)
+    def _cuda_pages(self, output: torch.Tensor, appended: tuple[torch.Tensor, torch.Tensor] | None) -> None:
+        hot, cold = self.store.gpu_slots(self.pages)
+        append = None if appended is None else (self.raw.view(self.dtype), *appended,
+                                               len(self.pages), self.tail_tokens)
+        self.workspace.scatter(self.store.gpu, hot, output, append, self.layer)
         done = torch.cuda.Event()
         done.record(torch.cuda.current_stream(self.device))
         self.store.mark_used([self.pages[index] for _, index in hot], done)
@@ -449,6 +510,8 @@ class TieredCache(Cache):
     def stats(self) -> dict[str, int | str]:
         return {**self.store.stats(), **self._events, "tokens": self.get_seq_length(),
                 "checkpoints": len(self._checkpoints), "scope": self._scope,
+                "page_table_uploads": sum(table.uploads for table in self.workspace.tables.values()),
+                "page_table_hits": sum(table.hits for table in self.workspace.tables.values()),
                 "gather_backend": "triton" if self.store.device.type == "cuda" else "torch"}
 
     def reset(self) -> None:

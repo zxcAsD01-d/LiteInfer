@@ -3,15 +3,15 @@ import copy
 import hashlib
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from report_linux_tiered import execution_sources, read, render
+from report_linux_tiered import execution_sources, read, render, snapshot_sources, verify_sources
 
 
 class TieredReportTests(unittest.TestCase):
@@ -36,6 +36,7 @@ class TieredReportTests(unittest.TestCase):
             "fake_rate": lambda d: d["runs"][0].__setitem__("decode_tokens_per_s", 1e9),
             "environment": lambda d: d["runs"][0]["environment"].__setitem__("gpu", "different"),
             "source": lambda d: d["source_sha256"].__setitem__(next(iter(execution_sources(d))), "0" * 64),
+            "missing_source": lambda d: d["source_sha256"].pop(next(iter(execution_sources(d)))),
             "missing_weights": lambda d: d.__setitem__("model_files_sha256", {"config.json": "0" * 64}),
             "missing_steps": lambda d: d["runs"][0]["decode_step_ms"].pop(),
             "validation": lambda d: d["runs"][0]["validation"].__setitem__("all_logits_bitwise_equal", False),
@@ -79,8 +80,7 @@ class TieredReportTests(unittest.TestCase):
         for key in ("skipped", "failures", "errors"):
             self.assertEqual(regression[key], [])
         self.assertEqual(regression["lifecycle_stress"]["lifecycle_operations"], 1000000)
-        for name, expected in execution_sources(regression).items():
-            self.assertEqual(hashlib.sha256((ROOT / name).read_bytes()).hexdigest(), expected, name)
+        verify_sources(regression)
         profile = json.loads((ROOT / "benchmarks/linux-tiered-profile-5070-20261206.json").read_text())
         self.assertEqual(profile["status"], "complete")
         self.assertGreater(profile["cuda_trace_event_count"], 0)
@@ -91,15 +91,28 @@ class TieredReportTests(unittest.TestCase):
         self.assertEqual(before[0]["source_sha256"], before[1]["source_sha256"])
         with tempfile.TemporaryDirectory() as directory:
             target = Path(directory)
+            frozen = snapshot_sources()
             for name in execution_sources(before[0]):
                 destination = target / name
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(ROOT / name, destination)
+                destination.write_bytes(frozen[name])
             subprocess.run(["git", "apply",
                             str(ROOT / "benchmarks/patches/tiered-before-admission.patch")],
                            cwd=target, check=True, capture_output=True, text=True)
             for name, expected in execution_sources(before[0]).items():
                 self.assertEqual(hashlib.sha256((target / name).read_bytes()).hexdigest(), expected, name)
+
+    def test_historical_snapshot_is_not_current_source_evidence(self):
+        verify_sources(self.decode)
+        with tempfile.TemporaryDirectory() as directory:
+            with mock.patch("report_linux_tiered.ROOT", Path(directory)):
+                with self.assertRaises(ValueError):
+                    verify_sources(self.decode, historical=False)
+            archive = Path(directory) / "corrupted.tar.gz"
+            archive.write_bytes(b"corrupted snapshot")
+            with mock.patch("report_linux_tiered.SOURCE_SNAPSHOT", archive):
+                with self.assertRaises(ValueError):
+                    snapshot_sources()
 
 
 if __name__ == "__main__":

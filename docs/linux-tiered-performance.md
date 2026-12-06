@@ -85,7 +85,7 @@ workspace/checkpoint 各 128MiB，总量不能只用 32MiB 描述。O_DIRECT 仅
 | branches | 6.762 | 4.754 | 17574 | 3254 |
 
 原始负结果保存在 `benchmarks/*before-admission*20261206.json`。
-[恢复补丁](../benchmarks/patches/tiered-before-admission.patch)从当前源代码恢复该旧实现，
+[恢复补丁](../benchmarks/patches/tiered-before-admission.patch)从冻结的 b9d7852 源码归档恢复该旧实现，
 可逐文件核对旧报告中实际源码的 SHA256。原始清单另含早期 macOS 归档的 `._*`
 AppleDouble 元数据摘要；保留原始 JSON，但这些二进制元数据不作为源码发布或执行。
 另有调试中止和失败试跑保留在测试工作目录，未纳入正式五轮。

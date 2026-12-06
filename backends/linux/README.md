@@ -9,6 +9,10 @@ LiteInfer HTTP 服务、vLLM 或 Qwen4 混合架构。macOS/MLX 路线恢复，�
 新增 `TieredCache` 实验路径支持 GPU 热页、pinned CPU 温页、预算压力下的后台 SSD 写回、
 有界预取及同族分支共享，详见[在线三层缓存](../../docs/online-tiered-cache.md)。
 它仍是显式 Cache 适配器；性能门槛与服务集成分别验收。
+后续批量访问、页表复用和尾页/gather 融合的边界见[热路径设计](../../docs/tiered-hotpath-design.md)，
+旧/新交错的完整进程结果见[热路径性能表](../../docs/linux-tiered-hotpath-performance.md)。
+真实目标模型的 indexer/GDN/PLE 状态域见[Qwen4 配置与状态审查](../../docs/qwen4-state-audit.md)，
+配置审查不代表该模型已经接入。
 本页下面的 QSA 结果仍是合成轨迹微基准，两类结果分开报告。
 
 基准使用 Qwen4 官方配置的单个 QSA 层几何形状，BF16 K/V，固定随机种子。

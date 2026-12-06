@@ -40,7 +40,7 @@ CPU CI 单独执行页存储、共享、Qwen3/Llama 小随机模型 Cache 契约
 
 ## 在线三层闭环验收（2026-12-06）
 
-新增 `TieredCache` 后，5070 最终回归为 **64 项通过、0 跳过**；另跑 200000 个生命周期循环，共 1000000 次 put/retain/lookup/release/release。该循环是 CPU 身份/引用/槽位回收压力验证，不是百万次 GPU 迁移或服务长跑。覆盖 GPU 热页、混合三层、O_DIRECT、跨 sibling CUDA stream、共享与回滚、预算耗尽、I/O/DMA 隔离和错误传播。另验证取消任务不能突破物理队列深度，以及需求读不能因无关写完成而错误退出背压等待。
+新增 `TieredCache` 后，5070 首轮回归为 **64 项通过、0 跳过**；另跑 200000 个生命周期循环，共 1000000 次 put/retain/lookup/release/release。该循环是 CPU 身份/引用/槽位回收压力验证，不是百万次 GPU 迁移或服务长跑。覆盖 GPU 热页、混合三层、O_DIRECT、跨 sibling CUDA stream、共享与回滚、预算耗尽、I/O/DMA 隔离和错误传播。另验证取消任务不能突破物理队列深度，以及需求读不能因无关写完成而错误退出背压等待。
 
 真实 Qwen3-0.6B、2K 前缀矩阵：decode 六模式各五轮，共 30 个独立进程；四分支场景五模式各五轮，共 25 个独立进程。全部正式样本完成且输出核对一致。逐位验证只比较独立分块 forward 最后 token 的完整词表 logits；正式 decode 核对全部生成 token ID，分支核对各次 forward 最后 token 的词表 logits 摘要，不代表所有位置 logits 或任务质量已验收。
 
@@ -51,16 +51,46 @@ CPU CI 单独执行页存储、共享、Qwen3/Llama 小随机模型 Cache 契约
 - `benchmarks/linux-tiered-profile-5070-20261206.json`：单独运行的诊断样本，33975 个 CUDA trace 事件；原始 trace 约 125MB，保留于隔离测试区，公开 JSON 记录摘要、大小及 SHA256。trace 不混入正式计时。
 - `benchmarks/*before-admission*20261206.json` 与 `benchmarks/patches/tiered-before-admission.patch`：初版完整负结果。恢复补丁在隔离目录应用后，35 个实际源文件 SHA256 全部匹配。原始清单中的 `._*` 是早期 macOS 归档元数据，保留其摘要但不发布二进制内容。
 
-源代码冻结后才运行正式矩阵；`--check-sources` 核对当前实际源码。6 项报告检查覆盖缺样、重复、输出变更、非有限时间、伪吞吐、环境/库摘要变化、预算、回退、pending I/O 与恢复补丁。CI 执行 CPU 契约及报告再生，不能把 CPU runner 的 CUDA skip 计作 5070 验收。性能结论见[在线三层性能表](linux-tiered-performance.md)。
+源代码冻结后才运行正式矩阵；首轮报告现用 `--check-sources` 核对冻结的 b9d7852 归档，不宣称旧证据验证了后来修改的工作树。首轮 6 项报告检查覆盖缺样、重复、输出变更、非有限时间、伪吞吐、环境/库摘要变化、预算、回退、pending I/O 与恢复补丁；后续加入历史归档隔离检查。CI 执行 CPU 契约及报告再生，不能把 CPU runner 的 CUDA skip 计作 5070 验收。性能结论见[历史在线三层性能表](linux-tiered-performance.md)。
 
 ```sh
-python scripts/validate_linux_tiered.py --require-cuda --cycles 200000 --output benchmarks/linux-tiered-regression-5070-20261206.json
+python scripts/validate_linux_tiered.py --require-cuda --cycles 200000 --output work/tiered-regression-new.json
 # 正式矩阵与独立 profile 命令见 online-tiered-cache.md。
 python scripts/report_linux_tiered.py --check-sources
 python -m unittest discover -s tests -p test_report_linux_tiered.py -v
 ```
 
 调试期间保留一次故障注入夹具失败及中止的试跑，不混入正式统计。夹具曾在第二个后台写入执行前撤销模拟故障，现保持故障直到关闭结束，最终 64 项重新通过。macOS 本轮仅复测下列 23 项 MLX 缓存契约，全部通过；没有在本地下载或运行大模型。
+
+## 热路径交错对照（2026-12-06）
+
+最新 5070 回归 **67 项通过、0 跳过、0 失败、0 错误**，新增延迟堆与全表排序 oracle 对照、页表复用/失效/预算释放、非连续 BF16/FP32 与 batch=2 的融合尾页正确性测试。再次完成 200000 个 CPU 生命周期循环、1000000 次操作；不替代 GPU/I/O 长跑。macOS 再次用已有环境复测 23 项 MLX 缓存契约，无下载、无本地大编译。
+
+正式对照共 **85 个独立进程**：新版 decode 六模式和四分支五模式各五轮共 55 个；冻结 b9d7852 的三种 tiered 模式在两场景各五轮共 30 个。旧/新相邻交错、轮换顺序，所有模式及轮次输出核对一致。运行器在起止核对源码、实际原生库与自身 SHA；结束后独立重新读取模型文件、两版源码、原生库与运行器，并记录四份 JSON 的 SHA256。验证不通过不生成完整表。
+
+本轮原始证据：
+
+- `benchmarks/linux-tiered-regression-hotpath-5070-20261206.json`：67 项回归与百万 CPU 生命周期操作。
+- `benchmarks/linux-tiered-{decode,branches}-{hotpath,b9d7852}-5070-20261206.json`：四份完整正式报告，保留全部样本及负结果。
+- `benchmarks/linux-tiered-hotpath-audit-5070-20261206.json`：独立测试后摘要复核及四报告文件 SHA256。
+- `benchmarks/sources/tiered-{b9d7852,hotpath-20261206}.tar.gz`：两版实际执行源码；新版另含交错运行器。旧恢复补丁从旧归档起步，不从当前树恢复。
+
+合计 12 项报告测试覆盖完整证据、损坏夹具、预算/后端、源码覆盖、历史/当前隔离、输出变更与测试后摘要。交付时 `--check-current` 对照本轮工作树；日后代码变化须另跑新证据，不能更新旧原始 JSON 迎合新代码。CI 仅对冻结归档再生表格，避免将历史性能永久绑定开发树。
+
+```sh
+python3 scripts/report_linux_tiered_hotpath.py --check-current
+python3 scripts/report_linux_tiered.py --check-sources
+python3 -m unittest discover -s tests -p 'test_report_linux_tiered*.py' -v
+# 重新跑交错矩阵时使用独立目录，--baseline-root 指向冻结 b9d7852 源码。
+python scripts/benchmark_linux_tiered_compare.py \
+  --reference-report benchmarks/linux-tiered-decode-5070-20261206.json \
+  --baseline-root work/source-b9d7852 \
+  --model-dir /path/to/local/Qwen3-0.6B-snapshot \
+  --native-library work/native/libliteinfer_store.so \
+  --output-dir work/hotpath-rerun
+```
+
+相对同轮旧版，热页 decode / 分支耗时中位数减少 11.3% / 13.2%，受限 buffered 反而增加 4.8% / 2.0%；五轮范围跨过无收益点，不宣称显著性。解码热页对原生 GPU 仍慢 24.1%；分支单测例通过 5% 门槛，整体不通过。详见[热路径性能表](linux-tiered-hotpath-performance.md)。未验收更长上下文、真实 QSA、vLLM 服务、GPU 等待下降或八小时长跑。
 
 ## macOS 轻量验证
 

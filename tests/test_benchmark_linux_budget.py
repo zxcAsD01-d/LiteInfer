@@ -10,9 +10,21 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from benchmark_linux_budget import parse_worker_result, settled_device_memory, storage_preflight, validate_outputs
 from benchmark_vllm_budget import configure_cuda_headers, configure_workspace, engine_options, offload_options, output_metrics, replay_history
+from benchmark_vllm_budget import configure_pinned_memory
 
 
 class BudgetDriverTests(unittest.TestCase):
+    def test_wsl_pinning_is_explicit_and_does_not_silently_override_environment(self):
+        with mock.patch.dict(os.environ, {}, clear=True):
+            configure_pinned_memory({})
+            self.assertNotIn("VLLM_WSL2_ENABLE_PIN_MEMORY", os.environ)
+            for enabled in (True, False):
+                configure_pinned_memory({"vllm_wsl_pin_memory": enabled})
+                self.assertEqual(os.environ["VLLM_WSL2_ENABLE_PIN_MEMORY"], "1" if enabled else "0")
+            for invalid in (1, "1", 0):
+                with self.assertRaises(ValueError):
+                    configure_pinned_memory({"vllm_wsl_pin_memory": invalid})
+
     def test_printed_success_cannot_hide_a_crashed_worker(self):
         lines = ['log output', 'BUDGET_RESULT: {"status": "complete", "value": 42}']
         result = parse_worker_result(lines, 0)

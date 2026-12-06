@@ -390,6 +390,9 @@ def arguments():
     parser.add_argument("--idle-baseline-mib", type=int,
                         help="Previously measured idle device usage; wait for cleanup before each worker")
     parser.add_argument("--ssd-direct", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--ssd-checksum-backend", choices=["auto", "native", "python"], default="auto")
+    parser.add_argument("--vllm-wsl-pin-memory", action=argparse.BooleanOptionalAction, default=None,
+                        help="Explicit opt-in/out for the pinned vLLM WSL2 memory setting")
     parser.add_argument("--trials", type=int, default=3)
     parser.add_argument("--new-tokens", type=int, default=8)
     parser.add_argument("--budget-mib", type=int, default=2048)

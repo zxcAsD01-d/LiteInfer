@@ -47,9 +47,13 @@ jobs:
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_storage.py -v
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_async_io.py -v
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_prefix_ssd.py -v
-      - run: sudo apt-get update && sudo apt-get install -y liburing-dev
+      - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_native_checksum.py -v
+      - run: python scripts/build_linux_native.py --crc-provider zlib --output work/native/libliteinfer_zlib.so
+      - run: LITEINFER_STORE_LIBRARY=work/native/libliteinfer_zlib.so PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_native_checksum.py -v
+      - run: sudo apt-get update && sudo apt-get install -y liburing-dev libdeflate-dev
       - run: python scripts/build_linux_native.py --liburing-prefix /usr
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_storage.py -v
+      - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_native_checksum.py -v
   linux-inference-cache:
     runs-on: ubuntu-24.04
     steps:
@@ -78,7 +82,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_benchmark_linux_budget.py' -v
           python scripts/report_linux_budget.py
           python -m unittest discover -s tests -p 'test_report_linux_budget.py' -v
-          git diff --exit-code -- docs/linux-inference-performance.md docs/linux-branches-performance.md docs/linux-tiered-performance.md docs/linux-tiered-hotpath-performance.md docs/linux-budget-ssd-performance.md
+          python scripts/report_linux_c_crc.py
+          git diff --exit-code -- docs/linux-inference-performance.md docs/linux-branches-performance.md docs/linux-tiered-performance.md docs/linux-tiered-hotpath-performance.md docs/linux-budget-ssd-performance.md docs/linux-c-crc-performance.md
   macos-gateway:
     runs-on: macos-latest
     steps:

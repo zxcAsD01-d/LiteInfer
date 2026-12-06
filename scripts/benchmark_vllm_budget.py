@@ -30,7 +30,7 @@ def engine_options(job, total_bytes):
         from liteinfer_linux.vllm_config import VllmSSDOffload
         recipe = VllmSSDOffload(job["cpu_mib"] * 2**20, directory=Path(job["scratch"]),
             disk_bytes=job["disk_mib"] * 2**20, native_library=Path(job["native_library"]),
-            direct=job["ssd_direct"])
+            direct=job["ssd_direct"], checksum_backend=job.get("ssd_checksum_backend", "auto"))
         config = recipe.to_vllm()
         if job["mode"] == "vllm_fs":
             config.kv_connector_extra_config["secondary_tiers"] = [
@@ -136,13 +136,24 @@ def configure_workspace(job):
     os.environ["VLLM_FLASHINFER_WORKSPACE_BUFFER_SIZE"] = str(size * 2**20)
 
 
+def configure_pinned_memory(job):
+    enabled = job.get("vllm_wsl_pin_memory")
+    if enabled is None:
+        return
+    if type(enabled) is not bool:
+        raise ValueError("WSL pinned-memory override must be boolean")
+    os.environ["VLLM_WSL2_ENABLE_PIN_MEMORY"] = "1" if enabled else "0"
+
+
 def measure(job):
     configure_workspace(job)
+    configure_pinned_memory(job)
     header_paths = configure_cuda_headers()
     import torch
     import transformers
     import vllm
     from vllm import envs
+    from vllm.platforms import current_platform
     from benchmark_linux_inference import input_tokens, memory_snapshot
     from vllm import LLM, SamplingParams
     tokenizer = transformers.AutoTokenizer.from_pretrained(job["model_dir"], local_files_only=True)
@@ -174,6 +185,8 @@ def measure(job):
             "environment": {"vllm": vllm.__version__, "torch": torch.__version__,
                 "transformers": transformers.__version__, "cuda": torch.version.cuda,
                 "flashinfer_workspace_config_bytes": envs.VLLM_FLASHINFER_WORKSPACE_BUFFER_SIZE,
+                "wsl_pin_memory_requested": envs.VLLM_WSL2_ENABLE_PIN_MEMORY,
+                "platform_pin_memory_available": current_platform.is_pin_memory_available(),
                 "gpu": torch.cuda.get_device_name(0)},
             "measurement_scope": "Native vLLM scheduler; prefix caching enabled, cold prefix timed. "
                 "CPU/PSS here cover the parent only; compare whole-device GPU samples, not parent torch memory. "

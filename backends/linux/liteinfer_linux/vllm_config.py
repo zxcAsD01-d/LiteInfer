@@ -41,6 +41,7 @@ class VllmSSDOffload(VllmCPUOffload):
     direct: bool = False
     checksum: bool = True
     workers: int = 4
+    checksum_backend: Literal["auto", "native", "python"] = "auto"
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -48,6 +49,10 @@ class VllmSSDOffload(VllmCPUOffload):
             raise ValueError("SSD capacity and queue depth must be positive integers")
         if self.workers > self.depth:
             raise ValueError("I/O workers must not exceed queue depth")
+        if self.checksum_backend not in ("auto", "native", "python"):
+            raise ValueError("Checksum backend must be auto, native or python")
+        if self.checksum and self.checksum_backend == "native" and self.native_library is None:
+            raise ValueError("Native checksum requires a native library")
         if not isinstance(self.directory, Path):
             raise ValueError("SSD directory must be a Path")
         if self.native_library is not None and not isinstance(self.native_library, Path):
@@ -58,6 +63,7 @@ class VllmSSDOffload(VllmCPUOffload):
                 "directory": str(self.directory.resolve()), "capacity_bytes": self.disk_bytes,
                 "depth": self.depth, "direct": self.direct, "checksum": self.checksum,
                 "workers": self.workers,
+                "checksum_backend": self.checksum_backend,
                 "io_backend": "native" if self.native_library is not None else "posix"}
         if self.native_library is not None:
             tier["native_library"] = str(self.native_library.resolve())

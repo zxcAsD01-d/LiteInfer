@@ -28,6 +28,7 @@ class LiteInferSSDTier(SecondaryTierManager):
                  direct: bool = False, io_backend: str = "auto",
                  native_library: str | None = None, checksum: bool = True,
                  workers: int = 4,
+                 checksum_backend: str = "auto",
                  backpressure_detector: BackpressureDetector | None = None):
         if version("vllm") != "0.34.0":
             raise RuntimeError("LiteInferSSDTier requires vllm==0.34.0")
@@ -35,7 +36,8 @@ class LiteInferSSDTier(SecondaryTierManager):
         self._bytes = primary_kv_view.cast("B")
         self._cache = PrefixSSD(Path(directory), capacity_bytes, self.block_size_bytes,
                                 depth, direct, io_backend,
-                                Path(native_library) if native_library is not None else None, checksum, workers)
+                                Path(native_library) if native_library is not None else None,
+                                checksum, workers, checksum_backend)
         self._rejected: list[JobResult] = []
 
     def lookup(self, key: OffloadKey, req_context: ReqContext) -> LookupResult:

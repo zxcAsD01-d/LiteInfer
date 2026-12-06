@@ -2,6 +2,7 @@
 
 ## 未发布 · 开源框架 KV 管理
 
+- 新增 C 批量 I/O＋IEEE CRC32 融合路径，优先使用系统 libdeflate；保留 Python/zlib 消融、损坏检测、有界队列和旧库兼容。普通 zlib 的 C 融合未通过真实推理回归门槛，不默认启用；见 [C 校验性能表](docs/linux-c-crc-performance.md)。
 - 继续 Linux 异构 KV 存储与真实推理接入，恢复 macOS/MLX 缓存优化路线和 macOS 网关常规 CI；平台相关能力与性能分别验收。
 - 新增有界临时 KV 交换页、代际槽位回收、独立会话身份、CPU LRU、完整页校验和、短读写处理及显式 O_DIRECT。
 - 新增 Qwen3/Llama 的显式 Transformers Cache 接口，支持分块预填充、在线追加、greedy 生成和会话清理；不支持混合/稀疏/滑窗层和 beam search。

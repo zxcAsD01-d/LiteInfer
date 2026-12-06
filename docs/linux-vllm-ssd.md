@@ -31,6 +31,30 @@
 
 未指定 native library 时使用 POSIX 后端；显式指定后加载失败会报错。direct=True 要求文件系统及缓冲区/块满足 O_DIRECT 对齐条件，I/O 错误会报告失败，由框架重算，没有静默 buffered 回退。默认 direct=False，评测需记录实际模式。
 
+## C 校验路径
+
+原生传输新增 li_transfer_checked，将 preadv/pwritev 与 IEEE CRC32 合并到同一次释放 GIL 的 C 调用。
+构建脚本默认优先使用系统 libdeflate 运行库（Ubuntu 包 libdeflate0），没有时构建 zlib 版本。
+两者使用同一个 IEEE CRC32 多项式，继续校验每个 KV 块；不替换成不兼容的 CRC32C。
+构建需要 C 编译器与 zlib 开发头（Ubuntu 包 build-essential、zlib1g-dev）；libdeflate0 为可选运行库。
+
+    python scripts/build_linux_native.py --crc-provider auto
+    python scripts/build_linux_native.py --crc-provider zlib --output work/native/libliteinfer_zlib.so
+
+完整原生回归还需 liburing 开发文件；已有依赖时用 --liburing-prefix PREFIX，PREFIX 内应有 include/ 和 lib/liburing.a 或 lib/*/liburing.a。
+未编入 liburing 时，相关能力测试会跳过，不能算作零跳过的完整验收。
+
+checksum_backend 默认为 auto：仅在 native 库使用 libdeflate 时自动开启 C 校验；普通 zlib 保留旧 Python 调用路径。
+可显式选 python/native 做消融。指定 native 而原生符号缺失会报错；auto 兼容旧版库。
+cache.stats() 返回实际 checksum_backend、checksum_provider 和排队/I/O/CRC/绑定阶段的累计纳秒。
+worker 累计时间不能当作请求延迟；Python 侧计时包含恢复 GIL 等待，C 计时不包含该等待。
+
+流程：框架租借 CPU 块 → 有界队列 → C I/O＋CRC32 → 完成队列 → 校验通过后交还框架。
+该改动没有新增内核模块、GDS 或在线可写 io_uring，框架源码保持原样。
+真实推理与存储消融见 [C 校验性能表](linux-c-crc-performance.md)，不能用存储微基准替代端到端结论。
+WSL2 的公开 pinned-memory 开关在本机所有 offload 对照中均触发 CUDA illegal memory access；不建议开启。
+基准驱动默认保留环境设置，可用 --no-vllm-wsl-pin-memory 显式关闭并记录实际状态。
+
 ## 生命周期与边界
 
 - 内存索引包含前缀键、槽位、代际、LRU 与 CRC32。文件大小向下取整为完整块，逻辑容量不超过配置；稀疏文件不代表物理空间已预留，磁盘耗尽明确报错。

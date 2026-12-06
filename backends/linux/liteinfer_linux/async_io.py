@@ -1,7 +1,7 @@
 """Bounded background positional I/O; buffers stay leased until completion."""
 from concurrent.futures import Future, ThreadPoolExecutor
 import ctypes as ct
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import errno
 import fcntl
 import os
@@ -18,10 +18,19 @@ class IOResult:
     bytes: int
     elapsed_ns: int
     checksums: tuple[int, ...] = ()
+    queue_ns: int = 0
+    io_ns: int = 0
+    checksum_ns: int = 0
+    bridge_ns: int = 0
 
 
 class _NativeStats(ct.Structure):
     _fields_ = [("calls", ct.c_uint64), ("bytes", ct.c_uint64)]
+
+
+class _CheckedStats(ct.Structure):
+    _fields_ = [("calls", ct.c_uint64), ("bytes", ct.c_uint64),
+                ("io_ns", ct.c_uint64), ("checksum_ns", ct.c_uint64)]
 
 
 class AsyncPageIO:
@@ -32,11 +41,26 @@ class AsyncPageIO:
     """
     def __init__(self, directory: Path, capacity_bytes: int, depth: int,
                  direct: bool = False, backend: str = "auto", library: Path | None = None,
-                 checksum: bool = False, workers: int = 1):
+                 checksum: bool = False, workers: int = 1,
+                 checksum_backend: str = "auto"):
         if (capacity_bytes <= 0 or depth <= 0 or type(workers) is not int
                 or workers < 1 or workers > depth):
             raise ValueError("Require a positive file capacity and queue depth")
         self._native, self.fallback_reason = self._load_backend(backend, library)
+        if checksum_backend not in ("auto", "native", "python"):
+            raise ValueError("Checksum backend must be auto, native or python")
+        available = self._native is not None and hasattr(self._native, "li_transfer_checked")
+        if checksum and checksum_backend == "native" and not available:
+            raise ValueError("Native checksum requires a library with li_transfer_checked")
+        provider = getattr(self._native, "li_checksum_provider", None) if available else None
+        provider_name = provider().decode("ascii") if provider is not None else "native"
+        # Fusion alone did not pass real-engine regression checks with zlib.
+        # Keep that explicit ablation available, but only auto-enable fast CRC.
+        use_native = available and (checksum_backend == "native" or
+                                    checksum_backend == "auto" and provider_name == "libdeflate")
+        self.checksum_backend = ("native" if use_native else "python") if checksum else "disabled"
+        self.checksum_provider = provider_name if self.checksum_backend == "native" else \
+            "python-zlib" if checksum else "disabled"
         self.backend = "native" if self._native is not None else "posix"
         if direct and not hasattr(os, "O_DIRECT"):
             raise OSError(errno.ENOTSUP, "O_DIRECT is unavailable on this platform")
@@ -76,6 +100,14 @@ class AsyncPageIO:
                                        ct.POINTER(ct.c_uint64), ct.c_size_t, ct.c_size_t,
                                        ct.c_int, ct.POINTER(_NativeStats)]
             lib.li_transfer.restype = ct.c_int
+            checked = getattr(lib, "li_transfer_checked", None)
+            if checked is not None:
+                checked.argtypes = lib.li_transfer.argtypes[:-1] + [
+                    ct.POINTER(ct.c_uint32), ct.POINTER(_CheckedStats)]
+                checked.restype = ct.c_int
+            provider = getattr(lib, "li_checksum_provider", None)
+            if provider is not None:
+                provider.argtypes, provider.restype = [], ct.c_char_p
             return lib, ""
         except (OSError, AttributeError) as error:
             if backend == "native":
@@ -101,7 +133,8 @@ class AsyncPageIO:
             self._pending.add(future)
             self._buffers[future] = views
             try:
-                self._pool.submit(self._execute, future, offsets.copy(), views, write)
+                self._pool.submit(self._execute, future, offsets.copy(), views, write,
+                                  time.perf_counter_ns())
             except BaseException:
                 self._pending.remove(future)
                 self._release_buffers(future)
@@ -110,7 +143,8 @@ class AsyncPageIO:
             return future
 
     def _execute(self, future: Future[IOResult], offsets: list[int],
-                 buffers: list[memoryview], write: bool) -> None:
+                 buffers: list[memoryview], write: bool, submitted_ns: int) -> None:
+        queued = time.perf_counter_ns() - submitted_ns
         if not future.set_running_or_notify_cancel():
             self._slots.release()
             return
@@ -121,7 +155,7 @@ class AsyncPageIO:
             future.set_exception(error)
         else:
             self._slots.release()
-            future.set_result(result)
+            future.set_result(replace(result, queue_ns=queued))
 
     def _release_buffers(self, future: Future[IOResult]) -> None:
         for view in self._buffers.pop(future, []):
@@ -131,18 +165,34 @@ class AsyncPageIO:
         begin = time.perf_counter_ns()
         if self._native is None:
             calls = sum(self._posix(offset, view, write) for offset, view in zip(offsets, buffers))
+            return self._finish_python_crc(buffers, begin, calls)
+        pointers = (ct.c_void_p * len(buffers))(*(ct.addressof(ct.c_char.from_buffer(v))
+                                                  for v in buffers))
+        positions = (ct.c_uint64 * len(offsets))(*offsets)
+        if self.checksum_backend == "native":
+            checksums, stats = (ct.c_uint32 * len(buffers))(), _CheckedStats()
+            result = self._native.li_transfer_checked(self._file.fileno(), pointers, positions,
+                len(buffers), len(buffers[0]), int(write), checksums, ct.byref(stats))
         else:
-            pointers = (ct.c_void_p * len(buffers))(*(ct.addressof(ct.c_char.from_buffer(v))
-                                                      for v in buffers))
-            positions = (ct.c_uint64 * len(offsets))(*offsets)
             stats = _NativeStats()
-            if self._native.li_transfer(self._file.fileno(), pointers, positions, len(buffers),
-                                        len(buffers[0]), int(write), ct.byref(stats)):
-                code = ct.get_errno()
-                raise OSError(code, f"Native KV transfer: {os.strerror(code)}")
-            calls = stats.calls
+            result = self._native.li_transfer(self._file.fileno(), pointers, positions,
+                len(buffers), len(buffers[0]), int(write), ct.byref(stats))
+        if result:
+            code = ct.get_errno()
+            raise OSError(code, f"Native KV transfer: {os.strerror(code)}")
+        if self.checksum_backend != "native":
+            return self._finish_python_crc(buffers, begin, stats.calls)
+        elapsed = time.perf_counter_ns() - begin
+        return IOResult(stats.calls, stats.bytes, elapsed, tuple(checksums), io_ns=stats.io_ns,
+                        checksum_ns=stats.checksum_ns,
+                        bridge_ns=max(0, elapsed - stats.io_ns - stats.checksum_ns))
+
+    def _finish_python_crc(self, buffers: list[memoryview], begin: int, calls: int) -> IOResult:
+        transferred = time.perf_counter_ns()
         checksums = tuple(zlib.crc32(view) for view in buffers) if self.checksum else ()
-        return IOResult(calls, sum(map(len, buffers)), time.perf_counter_ns() - begin, checksums)
+        end = time.perf_counter_ns()
+        return IOResult(calls, sum(map(len, buffers)), end - begin, checksums,
+                        io_ns=transferred - begin, checksum_ns=end - transferred)
 
     def _posix(self, offset: int, view: memoryview, write: bool) -> int:
         done = calls = 0

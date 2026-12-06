@@ -25,7 +25,8 @@ from liteinfer_linux.prefix_ssd import PrefixSSD
 class SlotBackend:
     def __init__(self, root, size, count, args):
         self.cache = PrefixSSD(root, size * count, size, args.depth, args.direct,
-                               "native", args.native_library, checksum=args.checksum, workers=args.depth)
+                               "native", args.native_library, checksum=args.checksum, workers=args.depth,
+                               checksum_backend=args.checksum_backend)
 
     def lookup(self, keys):
         return [self.cache.lookup(key) == "hit" for key in keys]
@@ -145,6 +146,7 @@ def main():
     parser.add_argument("--trials", type=int, default=5)
     parser.add_argument("--direct", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--checksum", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--checksum-backend", choices=["auto", "native", "python"], default="auto")
     args = parser.parse_args()
     if min(args.block_kib + args.batch + [args.blocks, args.depth, args.trials]) <= 0:
         parser.error("Require positive counts and sizes")

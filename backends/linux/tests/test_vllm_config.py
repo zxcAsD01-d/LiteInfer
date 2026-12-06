@@ -17,6 +17,11 @@ class VllmConfigTests(unittest.TestCase):
         self.assertEqual(tier["capacity_bytes"], 3 * 2**30)
         self.assertEqual(tier["io_backend"], "posix")
         self.assertTrue(tier["checksum"])
+        self.assertEqual(tier["checksum_backend"], "auto")
+        with self.assertRaises(ValueError):
+            VllmSSDOffload(2**30, checksum_backend="invalid")
+        with self.assertRaises(ValueError):
+            VllmSSDOffload(2**30, checksum_backend="native")
         for value in (0, -1, True, 2.5):
             with self.assertRaises(ValueError):
                 VllmSSDOffload(2**30, disk_bytes=value)

@@ -50,7 +50,8 @@ class PrefixSSD:
     """
     def __init__(self, directory: Path, capacity_bytes: int, block_bytes: int,
                  depth: int = 8, direct: bool = False, backend: str = "auto",
-                 library: Path | None = None, checksum: bool = True, workers: int = 1):
+                 library: Path | None = None, checksum: bool = True, workers: int = 1,
+                 checksum_backend: str = "auto"):
         if any(type(value) is not int or value <= 0
                for value in (capacity_bytes, block_bytes, depth)):
             raise ValueError("Capacity, block size and queue depth must be positive integers")
@@ -59,7 +60,7 @@ class PrefixSSD:
             raise ValueError("SSD budget cannot hold one block")
         self.block_bytes, self.depth = block_bytes, depth
         self._io = AsyncPageIO(directory, self.capacity * block_bytes, depth,
-                               direct, backend, library, checksum, workers)
+                               direct, backend, library, checksum, workers, checksum_backend)
         self._entries: OrderedDict[Hashable, _Entry] = OrderedDict()
         self._free = list(reversed(range(self.capacity)))
         self._generations = [0] * self.capacity
@@ -70,6 +71,9 @@ class PrefixSSD:
         self._stats = dict(queries=0, hits=0, retries=0, evictions=0, stores=0,
                            loads=0, failed_jobs=0, read_bytes=0, write_bytes=0,
                            io_calls=0, checksum_failures=0)
+        for operation in ("read", "write"):
+            for metric in ("jobs", "queue_ns", "io_ns", "checksum_ns", "bridge_ns", "service_ns"):
+                self._stats[f"{operation}_{metric}"] = 0
 
     def lookup(self, key: Hashable) -> Literal["hit", "miss", "retry"]:
         with self._lock:
@@ -191,6 +195,11 @@ class PrefixSSD:
         if result is None:
             return None
         self._stats["io_calls"] += result.calls
+        operation = "write" if job.write else "read"
+        self._stats[f"{operation}_jobs"] += 1
+        self._stats[f"{operation}_service_ns"] += result.elapsed_ns
+        for metric in ("queue_ns", "io_ns", "checksum_ns", "bridge_ns"):
+            self._stats[f"{operation}_{metric}"] += getattr(result, metric)
         self._stats["write_bytes" if job.write else "read_bytes"] += result.bytes
         invalid = []
         for index, pair in enumerate(job.transferred):
@@ -236,6 +245,8 @@ class PrefixSSD:
             return {**self._stats, "blocks": len(self._entries), "capacity_blocks": self.capacity,
                     "pending_jobs": len(self._ids), "backend": self._io.backend,
                     "direct": self._io.direct, "checksum": self._io.checksum,
+                    "checksum_backend": self._io.checksum_backend,
+                    "checksum_provider": self._io.checksum_provider,
                     "workers": self._io.workers,
                     "capacity_bytes": self.capacity * self.block_bytes}
 

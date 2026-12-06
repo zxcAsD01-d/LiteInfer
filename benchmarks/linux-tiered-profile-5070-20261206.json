@@ -1,0 +1,304 @@
+{
+  "scope": "Instrumented diagnostic run; not a performance trial",
+  "status": "complete",
+  "wall_seconds": 2.767649536006502,
+  "cpu_seconds": 7.204171056000001,
+  "decode_tokens_per_s": 3.3475901021098107,
+  "ttft_ms_by_session": [
+    1871.2248009978794
+  ],
+  "decode_step_ms": [
+    316.6525139968144,
+    284.74538199952804,
+    294.7542140027508
+  ],
+  "inter_token_ms_by_session": [
+    [
+      316.88755699724425,
+      284.750017002807,
+      294.7589140094351
+    ]
+  ],
+  "generated_token_ids": [
+    [
+      220,
+      15,
+      13,
+      81917
+    ]
+  ],
+  "cache": {
+    "stores": [
+      {
+        "reads": 6608,
+        "gpu_hits": 1050,
+        "cpu_hits": 256,
+        "ssd_reads": 5260,
+        "prefetched_pages": 15,
+        "read_calls": 1622,
+        "write_calls": 199,
+        "read_bytes": 1378877440,
+        "written_bytes": 233832448,
+        "io_ns": 371763350,
+        "io_wait_ns": 698132441,
+        "checksum_ns": 438367845,
+        "gpu_demotions": 4022,
+        "cpu_demotions": 892,
+        "gpu_promotions": 3254,
+        "cpu_promotions": 3179,
+        "admission_rejections": 2304,
+        "peak_pages": 896,
+        "peak_pending": 8,
+        "peak_workspace_bytes": 18351168,
+        "peak_checkpoint_bytes": 0,
+        "active_pages": 896,
+        "retired_pages": 0,
+        "page_references": 896,
+        "shared_pages": 0,
+        "reference_saved_bytes": 0,
+        "gpu_pool_bytes": 33554432,
+        "cpu_pool_bytes": 33296383,
+        "io_pool_bytes": 3936255,
+        "gpu_resident_pages": 128,
+        "cpu_resident_pages": 127,
+        "ssd_backed_pages": 892,
+        "pending_tasks": 0,
+        "workspace_bytes": 18351168,
+        "checkpoint_bytes": 0,
+        "metadata_shallow_bytes": 417776,
+        "family_sessions": 1,
+        "io_backend": "native",
+        "heat_half_life": 8192,
+        "fallback_reason": "",
+        "direct_io": 0
+      }
+    ],
+    "sessions": [
+      {
+        "reads": 6608,
+        "gpu_hits": 1050,
+        "cpu_hits": 256,
+        "ssd_reads": 5260,
+        "prefetched_pages": 15,
+        "read_calls": 1622,
+        "write_calls": 199,
+        "read_bytes": 1378877440,
+        "written_bytes": 233832448,
+        "io_ns": 371763350,
+        "io_wait_ns": 698132441,
+        "checksum_ns": 438367845,
+        "gpu_demotions": 4022,
+        "cpu_demotions": 892,
+        "gpu_promotions": 3254,
+        "cpu_promotions": 3179,
+        "admission_rejections": 2304,
+        "peak_pages": 896,
+        "peak_pending": 8,
+        "peak_workspace_bytes": 18351168,
+        "peak_checkpoint_bytes": 0,
+        "active_pages": 896,
+        "retired_pages": 0,
+        "page_references": 896,
+        "shared_pages": 0,
+        "reference_saved_bytes": 0,
+        "gpu_pool_bytes": 33554432,
+        "cpu_pool_bytes": 33296383,
+        "io_pool_bytes": 3936255,
+        "gpu_resident_pages": 128,
+        "cpu_resident_pages": 127,
+        "ssd_backed_pages": 892,
+        "pending_tasks": 0,
+        "workspace_bytes": 18351168,
+        "checkpoint_bytes": 0,
+        "metadata_shallow_bytes": 417776,
+        "family_sessions": 1,
+        "io_backend": "native",
+        "heat_half_life": 8192,
+        "fallback_reason": "",
+        "direct_io": 0,
+        "fork_hits": 0,
+        "fork_reused_pages": 0,
+        "rollback_hits": 0,
+        "rollback_misses": 0,
+        "rollback_reused_pages": 0,
+        "cropped_tokens": 0,
+        "tokens": 2051,
+        "checkpoints": 0,
+        "scope": "c310eeb1611970fec6eae8f903b5235f323d653718cfcf4da827d73b34f87107",
+        "gather_backend": "triton"
+      }
+    ]
+  },
+  "cuda_trace_event_count": 33975,
+  "trace_summary": [
+    {
+      "name": "liteinfer.append",
+      "calls": 308,
+      "cpu_total_us": 342321.78900000115,
+      "device_total_us": 28456.709000003793
+    },
+    {
+      "name": "liteinfer.append",
+      "calls": 474,
+      "cpu_total_us": 0,
+      "device_total_us": 435284.5320000008
+    },
+    {
+      "name": "liteinfer.materialize",
+      "calls": 280,
+      "cpu_total_us": 1824005.9289999984,
+      "device_total_us": 79431.11399999089
+    },
+    {
+      "name": "liteinfer.gather_kernel",
+      "calls": 1640,
+      "cpu_total_us": 129687.17700001187,
+      "device_total_us": 511.7999999996391
+    },
+    {
+      "name": "liteinfer.materialize",
+      "calls": 281,
+      "cpu_total_us": 0,
+      "device_total_us": 1740026.7619999987
+    },
+    {
+      "name": "liteinfer.gather_kernel",
+      "calls": 1640,
+      "cpu_total_us": 0,
+      "device_total_us": 7152.851999999097
+    },
+    {
+      "name": "liteinfer.cpu_pack",
+      "calls": 1398,
+      "cpu_total_us": 939136.7989999979,
+      "device_total_us": 0
+    },
+    {
+      "name": "liteinfer.host_to_device",
+      "calls": 1398,
+      "cpu_total_us": 81113.36699999316,
+      "device_total_us": 67727.53400000156
+    },
+    {
+      "name": "liteinfer.host_to_device",
+      "calls": 1398,
+      "cpu_total_us": 0,
+      "device_total_us": 67727.53400000156
+    }
+  ],
+  "validation": {
+    "all_logits_bitwise_equal": true,
+    "logits_sha256": [
+      "b53f651e1f909cb432896e3b64370258329e92354b2d8f5af5b368333459de79",
+      "cf9e0adf4696a96fd1f4504e0d2013be369ba4af3d1eef77368015db81dfcfc1",
+      "f3322161e7364e94430308793ff4686169f27c229602edc107f0f39c5734558d",
+      "3ea3e2ab5ec3c7622a0f42fd931c0fefd185b9826227ecb1e7e835f8910939c5",
+      "3a9b55330e4a8ae5aabad6b12574ca7bf2e44d3fd9a9593ff307428d0fdc1d94"
+    ]
+  },
+  "memory_before": {
+    "VmLck_bytes": 0,
+    "VmHWM_bytes": 2342301696,
+    "VmRSS_bytes": 1870675968,
+    "Pss_bytes": 1861861376
+  },
+  "memory_after": {
+    "VmLck_bytes": 0,
+    "VmHWM_bytes": 3562999808,
+    "VmRSS_bytes": 3513561088,
+    "Pss_bytes": 3504802816
+  },
+  "gpu_initial_allocated_bytes": 1225669632,
+  "gpu_peak_allocated_bytes": 1299001344,
+  "gpu_peak_reserved_bytes": 1333788672,
+  "environment": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.23.0",
+    "cuda": "13.0",
+    "gpu": "NVIDIA GeForce RTX 5070 Laptop GPU"
+  },
+  "trace_artifact": {
+    "name": "tiered-trace-final.json",
+    "sha256": "122824a7f4e36983f85b31c1579cc38778de93bd470e387f15591b508d78d670",
+    "bytes": 125394709,
+    "retention": "kept in isolated test workspace; raw trace is not included in the public repository"
+  },
+  "source_sha256": {
+    "backends/linux/liteinfer_linux/.___init__.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._async_io.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._branch_cache.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._cache_config.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._common.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._fused.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._geometry.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._hf_cache.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._live_store.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._managed_store.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._memory.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._page_kernels.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._pager.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._policies.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._qsa.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._shared_store.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._storage.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._storage_bench.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._tiered.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._tiered_cache.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/._traces.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/__init__.py": "a9d3ba525df9696ae1a45bb6eb098b7ab9934986b5694f47820fe319f28e7355",
+    "backends/linux/liteinfer_linux/async_io.py": "da9e8d071ead03c4fe3d7563094ffe8c710d59b0560fedc2ede12be139308503",
+    "backends/linux/liteinfer_linux/branch_cache.py": "c245155f5b13458af0b6f3655417e542e427d6e709f4a52b9a175f033e69d958",
+    "backends/linux/liteinfer_linux/cache_config.py": "d6f4744a44d3f156c408082e0f1d34505a490106fac5d1b456407eb9f0ea00fd",
+    "backends/linux/liteinfer_linux/common.py": "8b0f9c9d2d59bbefc6370b32af76f927f0ef1536bf02ee23b5ee6a5d5c18e417",
+    "backends/linux/liteinfer_linux/fused.py": "17b883fcbd27eb9164e70a3fccc8321e12622ab76d35fe13edb50cc2313ae4fd",
+    "backends/linux/liteinfer_linux/geometry.py": "03068a072e0916cd0bda89f12068790f64480a87d40c2c2b97f0d102a5abf8a8",
+    "backends/linux/liteinfer_linux/hf_cache.py": "4ffd7ab19179d3ca0eb0a05ba185011f8f0320aa73d6e9f44d5a3b29d36f089a",
+    "backends/linux/liteinfer_linux/live_store.py": "1f38ab2b495a011deb3c4dcaec07f93bbbf8876901c2f94ce1d67222947bc58f",
+    "backends/linux/liteinfer_linux/managed_store.py": "cf66bbe21db3788f1909c341802e00dcd18b54b057d599d6dbf275d2ca39049f",
+    "backends/linux/liteinfer_linux/memory.py": "9e2e5a098f4be5aac95160b57d744d4d955d7b5ba9d4e75f640127cad8b14a94",
+    "backends/linux/liteinfer_linux/native/._store.c": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/native/._transfer.c": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/liteinfer_linux/native/store.c": "ba6b76d78d5065e5133000c995ab8d13ace714b4222f5049c490fb1905c81dc7",
+    "backends/linux/liteinfer_linux/native/transfer.c": "8a8269cb8a5f1ad0f5eca69da4dbf2950979ae801cedef20e8e9d058ea1b1d0c",
+    "backends/linux/liteinfer_linux/page_kernels.py": "8ddc5d0d4abf657d6acfd01c344a5460c1eb3da8b9016d1a732f8e11e0bed2d4",
+    "backends/linux/liteinfer_linux/pager.py": "13489f4b7effbf4492a7f53ab98589bd4ca57a5d8c3e7b08b6712fc3b4065f23",
+    "backends/linux/liteinfer_linux/policies.py": "a6ff1da7e823fdf0a51ad031a696330a91f8818eb30167137530e4bad210373c",
+    "backends/linux/liteinfer_linux/qsa.py": "72bf4bc75971ec030efb37d2065cffcf7c463b4ebc0023be94355f1785b83603",
+    "backends/linux/liteinfer_linux/shared_store.py": "095f9ed0d054ee764383101bc0efa28d3d6081ea2d85f27b4ba7e970154d22e6",
+    "backends/linux/liteinfer_linux/storage.py": "6d28f72eccb3e881331fb75142bc81c24addcd02b439e58983192138c967847f",
+    "backends/linux/liteinfer_linux/storage_bench.py": "3471eaf5ddca3aa0d1ffad235c0ec58d4ab0951021e50269e58e8fb8e739aab1",
+    "backends/linux/liteinfer_linux/tiered.py": "7e1edc1ec8b75db28ed0f4d90208a9547073d400c6f639786a97bfee5cb1249e",
+    "backends/linux/liteinfer_linux/tiered_cache.py": "4ebdbc12390a7273c7fe85f927cb6cecacc8db398218df00bed18f7324bc9319",
+    "backends/linux/liteinfer_linux/traces.py": "7e328cb0bbacac201c6e952c6f50a31f8faff349121b537b32a9bcd04f06a553",
+    "backends/linux/tests/._test_async_io.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/tests/._test_branch_cache.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/tests/._test_fused.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/tests/._test_hf_cache.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/tests/._test_linux_kv.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/tests/._test_live_store.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/tests/._test_shared_store.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/tests/._test_storage.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/tests/._test_tiered_cache.py": "ca622160c0c852548f0a27b492c90ba468c3cb3fb3cde4bc19cd84b556a0564c",
+    "backends/linux/tests/test_async_io.py": "234eadab93a26252b0278d2c04fe38d581a8ab4afb79e0ad781d68fa23ba73a5",
+    "backends/linux/tests/test_branch_cache.py": "ff4f427e652c44a0d19c61f78d871672997aed6afda98e031be9699559b9571c",
+    "backends/linux/tests/test_fused.py": "ed916079fe75973b58ba54d88619dbefac6d8190895a2b260976c134e2e99d8d",
+    "backends/linux/tests/test_hf_cache.py": "a0242e32e5479b0c01eae1b4469103d549ab38c0632b1ca8748ab43a9d39edc4",
+    "backends/linux/tests/test_linux_kv.py": "7e7525aef165d5cd59aae76693f54c6e6dbc27f7def3cbefec8c4afbf396fd06",
+    "backends/linux/tests/test_live_store.py": "e142752b60846235218ba72121988e4ac1f349bfb3fa6f37a387721c0dc7a7a4",
+    "backends/linux/tests/test_shared_store.py": "94766b9076b259f71811ec5b857f5f6e6b2e7478d6ae04477e6511aa2b21d7ac",
+    "backends/linux/tests/test_storage.py": "a10fa8e12b92a175b7db0f64fcc9fc1d6b838ffcac9e66c970c2263627b1366c",
+    "backends/linux/tests/test_tiered_cache.py": "aaf0392a7ddff6b08ff6720fa18a3ce112ed3dac89d14564aeee64f7eaf881b6",
+    "scripts/benchmark_linux_inference.py": "26a3f7543bfbf4ac41056a4ad3ac2981389bd88fa5dd6c9fc7584414a6f09dc7",
+    "scripts/benchmark_linux_tiered.py": "18477e77c7b1cc1fea7aa7397513e2cc4f6d73ba982b2f53ea6aaf2c9ddb9387",
+    "scripts/build_linux_native.py": "53fcecede86f625de37eeefb46937cafb8f27aa501bf9a4821fb9e917a49f03a"
+  },
+  "model_files_sha256": {
+    "config.json": "660db3b73d788119c04535e48cf9be5f55bc3100841a718637ae695b442f27dd",
+    "generation_config.json": "2325da0f15bb848e018c5ae071b7943332e9f871d6b60e2ed22ca97d4cb993d2",
+    "model.safetensors": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+    "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+    "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  },
+  "native_library_sha256": "47ce7fd625b0c3ef71088f6b8e0c6134ed35e2cc70514c38e45c4e0d0f672f17"
+}

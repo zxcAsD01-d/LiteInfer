@@ -2,6 +2,8 @@
 
 本页的 Linux 路径只扩展开源 Transformers 的公开 `Cache` 接口，不自建模型算子或推理引擎，不修改框架源文件。macOS/MLX 路线已恢复，相关缓存能力单独验证；本页接口不因此自动支持 macOS。接口属于 v1.1.0 之后的未发布主分支能力。
 
+下文的代码与历史分支实验使用同步 `BranchingCache`。新增的有界 GPU/CPU/SSD 在线路径为独立 `TieredCache`，支持热页准入、后台批量读写与按层预取，见[在线三层实现](online-tiered-cache.md)及[五轮性能表](linux-tiered-performance.md)。同步基线与其原始负结果继续保留。
+
 ## fork、共享与回滚
 
 ```mermaid
@@ -58,13 +60,13 @@ with BranchingCache(model.config, Path("work/agent-kv"),
 
 | 要求 | 当前证据 | 尚未完成的验收 |
 | --- | --- | --- |
-| KV 访问监控与热度 | Transformers Cache 路径上的页级读取频次/最近访问、完整身份哈希与代际隔离 | 基于实际层/头访问选择的热度评分、监控开销消融 |
-| GPU/CPU/SSD 动态迁移 | 在线写入、CPU LRU 按需提升/淘汰、SSD 后备、当前层 GPU 就位 | 该在线路径中有界 GPU 热页常驻、温冷阈值/自适应与异步预取；只读三层实验不能替代这项 |
-| 分配器与集成 | 固定页槽回收、fork/checkpoint 引用共享、私有尾页、预算和错误处理 | 内外碎片量化、混合尺寸状态、vLLM/PagedAttention 适配 |
+| KV 访问监控与热度 | Transformers Cache 路径上的页级读取频次/最近访问、完整身份哈希与代际隔离；TieredCache 使用衰减频次、recency 和共享价值准入 | 基于真实稀疏层/头选择的适配、监控开销单因素消融 |
+| GPU/CPU/SSD 动态迁移 | TieredCache 固定 GPU 热页池、pinned CPU 温页池、SSD 冷页、有界后台 POSIX 批量读写和按层预取 | 在线可写 io_uring、消除同步 GPU 降级等待、跨层迁移重叠及稳定收益；不能以后台 I/O 等同 GPU 无阻塞 |
+| 分配器与集成 | 固定页槽回收、fork/checkpoint 引用共享、私有尾页、分池预算和错误处理 | 完整元数据 RSS 硬预算、内外碎片量化、混合尺寸状态、vLLM/PagedAttention 适配 |
 | 少量配置及性能 | Transformers 显式 Cache 参数，不改框架源文件；真实权重、独立进程 A/B 与完整输出校验 | HTTP 服务/通用插件配置、最大有效上下文、生产并发与实际延迟收益 |
 | 通用性 | RTX 5070 Laptop / WSL2 CUDA 实测；Qwen3 真实权重与 Qwen3/Llama 小随机模型契约测试 | 第二种真实权重、Intel/AMD 与国产加速器、NVLINK/HCCS，以及真实 QSA/GDN 混合架构 |
 
-不将这些阶段结果描述为整个赛题已完成。下一阶段优先在同一开源框架插件中补 GPU 热页预算与迁移重叠，先验证无损语义和完整进程内存，再做吞吐消融。混合架构接入前必须固定实际模型 ID/revision 与各层状态，当前明确拒绝不受支持架构。
+不将这些阶段结果描述为整个赛题已完成。当前已实现首个三层闭环，但性能门槛与服务验收独立判定；后续优先消除迁移同步等待并验证完整进程内存，再接入框架原生分页。混合架构接入前必须固定实际模型 ID/revision 与各层状态，当前明确拒绝不受支持架构。
 
 ## 复现 agent 工作负载
 
@@ -78,6 +80,6 @@ python scripts/benchmark_linux_branches.py \
 
 同输入比较 GPU 完整复制、分页重放、共享逐页读取、共享合并读取。各分支先走 A，回滚后走 B，再分别重访 A/B 并做单 token 探测；完整最终 logits 摘要必须相同。全部分页模式 CPU LRU=0、O_DIRECT，以排除内存页命中伪装文件性能。该指标是完整分支工作负载耗时，不能换算宣传为普通 decode token/s。原始运行还包含顺序/打散页读取的独立 3 轮 A/B。
 
-已取回 24 个完整分支样本和 12 个文件读取消融样本，所有模式/轮次的分支完整最终 logits 摘要一致；18 个执行源码 SHA-256 与当前代码匹配。CPU/GPU/PSS、文件读写量和负结果见 [agent 分支性能表](linux-branches-performance.md)。
+历史实验保留 24 个完整分支样本、12 个文件读取消融样本及当时 18 个执行源码 SHA-256，所有模式/轮次的分支完整最终 logits 摘要一致。CPU/GPU/PSS、文件读写量和负结果见 [agent 分支性能表](linux-branches-performance.md)。这些历史摘要不冒充新增在线三层实现的执行版本。
 
 未来若有样本中断，先检查原进程是否仍在运行。确认已退出后，可用 `scripts/resume_linux_branches.py --input <原始JSON> --model-dir <相同快照目录>` 补缺失样本；控制器拒绝活动 worker、变更的源码/权重/环境和重复样本，不重放已完成样本，恢复事件单独留痕。本次发现原始矩阵已完整完成，没有执行恢复控制器；该控制器的远端断点恢复尚未实测。

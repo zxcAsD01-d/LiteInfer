@@ -1,10 +1,12 @@
 # Linux / macOS 路线与阶段验收
 
+新增实施分支见 [在线三层缓存](online-tiered-cache.md) 与 [P0–P6 实施门槛](tiered-implementation-plan.md)。下文的数据路径保留为同步分页基线，不代表新适配器已完成所有性能目标。
+
 2026-12-06 按最新要求恢复 macOS 开发路线。Linux 继续验证开源框架上的异构 KV 管理，标准测试区为 RTX 5070 Laptop 8GB、WSL2 Ubuntu；结果必须标注虚拟存储边界，后续裸机结果另列。macOS 通过现有 MLX 框架继续验证和优化 KV 前缀复用、分支隔离及 RAM/SSD 缓存，两平台的专用接口与性能分别验收。仍只接入开源框架，不自建推理引擎。
 
 常规 CI 检查 Linux Rust 网关、原生存储和 CPU 上的真实模型 Cache 契约，并恢复 macOS 网关自动回归；5070 承担 CUDA 与真实权重性能验收。MLX 缓存契约在 Apple Silicon 上单独验证，不将其等同于 Linux O_DIRECT/CUDA 验收。
 
-2026-12-06 获准恢复远端工作，已通过现有 Windows SSH 入口连接 WSL，取回完整的 24 个 agent 分支样本与 12 个 SSD 读取消融样本；执行源码 SHA-256 与当前代码一致。完整结果见 [分支性能表](linux-branches-performance.md)，不重跑或筛选已经完成的样本。macOS 路线保留，远端与本地结果分别记录。
+2026-12-06 获准恢复远端工作，已通过现有 Windows SSH 入口连接 WSL，取回完整的 24 个 agent 分支样本与 12 个 SSD 读取消融样本，保留当时执行源码 SHA-256。历史结果见 [分支性能表](linux-branches-performance.md)，新增三层实现另跑独立矩阵。macOS 路线保留，远端与本地结果分别记录。
 
 ## 当前新增的数据路径
 

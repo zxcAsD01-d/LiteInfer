@@ -1,0 +1,744 @@
+--- a/backends/linux/liteinfer_linux/async_io.py
++++ b/backends/linux/liteinfer_linux/async_io.py
+@@ -49,9 +49,7 @@
+         self.capacity_bytes, self.depth, self.direct = capacity_bytes, depth, direct
+         self._pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="liteinfer-kv-io")
+         self._lock = threading.RLock()
+-        self._slots = threading.BoundedSemaphore(depth)
+         self._pending: set[Future[IOResult]] = set()
+-        self._buffers: dict[Future[IOResult], list[memoryview]] = {}
+         self._closed = False
+
+     @staticmethod
+@@ -89,37 +87,11 @@
+         with self._lock:
+             if self._closed:
+                 raise ValueError("I/O queue is closed")
+-            if len(self._pending) >= self.depth or not self._slots.acquire(blocking=False):
++            if len(self._pending) >= self.depth:
+                 raise BlockingIOError(errno.EAGAIN, "KV I/O queue is full; poll a completion")
+-            future: Future[IOResult] = Future()
++            future = self._pool.submit(self._transfer, offsets.copy(), views, write)
+             self._pending.add(future)
+-            self._buffers[future] = views
+-            try:
+-                self._pool.submit(self._execute, future, offsets.copy(), views, write)
+-            except BaseException:
+-                self._pending.remove(future)
+-                self._release_buffers(future)
+-                self._slots.release()
+-                raise
+             return future
+-
+-    def _execute(self, future: Future[IOResult], offsets: list[int],
+-                 buffers: list[memoryview], write: bool) -> None:
+-        if not future.set_running_or_notify_cancel():
+-            self._slots.release()
+-            return
+-        try:
+-            result = self._transfer(offsets, buffers, write)
+-        except BaseException as error:
+-            self._slots.release()
+-            future.set_exception(error)
+-        else:
+-            self._slots.release()
+-            future.set_result(result)
+-
+-    def _release_buffers(self, future: Future[IOResult]) -> None:
+-        for view in self._buffers.pop(future, []):
+-            view.release()
+
+     def _transfer(self, offsets: list[int], buffers: list[memoryview], write: bool) -> IOResult:
+         begin = time.perf_counter_ns()
+@@ -160,17 +132,12 @@
+                 return future.result()
+             finally:
+                 self._pending.remove(future)
+-                self._release_buffers(future)
+
+     def cancel(self, future: Future[IOResult]) -> bool:
+         with self._lock:
+             if future not in self._pending:
+                 raise KeyError("Unknown or already consumed I/O request")
+-            cancelled = future.cancel()
+-            if cancelled:
+-                for view in self._buffers.get(future, []):
+-                    view.release()
+-            return cancelled
++            return future.cancel()
+
+     def close(self) -> None:
+         with self._lock:
+@@ -178,17 +145,14 @@
+                 return
+             self._closed = True
+         self._pool.shutdown(wait=True, cancel_futures=False)
+-        with self._lock:
+-            errors = []
+-            for future in list(self._pending):
+-                try:
+-                    if not future.cancelled():
+-                        future.result()
+-                except Exception as error:
+-                    errors.append(error)
+-            self._pending.clear()
+-            for future in list(self._buffers):
+-                self._release_buffers(future)
+-            self._file.close()
++        errors = []
++        for future in list(self._pending):
++            try:
++                if not future.cancelled():
++                    future.result()
++            except Exception as error:
++                errors.append(error)
++        self._pending.clear()
++        self._file.close()
+         if errors:
+             raise ExceptionGroup("KV I/O failed while closing", errors)
+--- a/backends/linux/liteinfer_linux/cache_config.py
++++ b/backends/linux/liteinfer_linux/cache_config.py
+@@ -50,7 +50,6 @@
+     max_checkpoints: int = 4
+     prefetch_depth: int = 2
+     io_depth: int = 8
+-    heat_half_life: int = 8192
+     high_watermark: float = 0.90
+     low_watermark: float = 0.75
+     policy: Literal["lru", "reuse"] = "reuse"
+@@ -63,7 +62,7 @@
+         budgets = (self.gpu_bytes, self.cpu_bytes, self.disk_bytes, self.io_bytes,
+                    self.workspace_bytes, self.checkpoint_bytes, self.max_checkpoints)
+         counts = (self.max_pages, self.page_tokens, self.max_tokens, self.max_branches,
+-                  self.prefetch_depth, self.io_depth, self.heat_half_life)
++                  self.prefetch_depth, self.io_depth)
+         if any(type(value) is not int or value < 0 for value in budgets):
+             raise ValueError("Budgets must be nonnegative integers")
+         if any(type(value) is not int or value <= 0 for value in counts):
+--- a/backends/linux/liteinfer_linux/managed_store.py
++++ b/backends/linux/liteinfer_linux/managed_store.py
+@@ -4,7 +4,6 @@
+ from enum import StrEnum
+ import errno
+ import hashlib
+-import heapq
+ import math
+ import secrets
+ import sys
+@@ -39,13 +38,11 @@
+     checksum: bytes | None = None
+     pending: Future[IOResult] | None = None
+     gpu_event: torch.cuda.Event | None = None
+-    gpu_stream: int | None = None
+     host_event: torch.cuda.Event | None = None
+     reads: int = 0
+     touched: int = 0
+     last_access_ns: int = 0
+     heat: float = 0.0
+-    rank_version: int = 0
+
+
+ @dataclass
+@@ -89,15 +86,12 @@
+         self._disk_generations: list[int] = []
+         self._disk_free: list[int] = []
+         self._tasks: list[_Task] = []
+-        self._gpu_refs: set[PageRef] = set()
+-        self._gpu_heap: list[tuple[float, int, int, int, PageRef]] = []
+         self.closed = self.failed = False
+         self.sessions = self._clock = self._workspace = self._checkpoint = 0
+         self._counts = dict(reads=0, gpu_hits=0, cpu_hits=0, ssd_reads=0, prefetched_pages=0,
+                             read_calls=0, write_calls=0, read_bytes=0, written_bytes=0,
+                             io_ns=0, io_wait_ns=0, checksum_ns=0, gpu_demotions=0,
+-                            cpu_demotions=0, gpu_promotions=0, cpu_promotions=0, admission_rejections=0,
+-                            peak_pages=0, peak_pending=0,
++                            cpu_demotions=0, gpu_promotions=0, cpu_promotions=0, peak_pages=0, peak_pending=0,
+                             peak_workspace_bytes=0, peak_checkpoint_bytes=0)
+         self._initialize_pools()
+
+@@ -174,50 +168,12 @@
+         self._disk_generations[slot] += 1
+         return slot, self._disk_generations[slot]
+
+-    def _touch(self, ref: PageRef, page: _Page) -> None:
++    def _touch(self, page: _Page) -> None:
+         self._clock += 1
+         age = self._clock - page.touched
+-        page.heat = page.heat * math.exp2(-age / self.config.heat_half_life) + 1
++        page.heat = page.heat * math.exp2(-age / 256) + 1
+         page.touched, page.reads = self._clock, page.reads + 1
+         page.last_access_ns = time.monotonic_ns()
+-        self._rank_gpu(ref, page)
+-
+-    def _gpu_key(self, page: _Page) -> float:
+-        if self.config.policy == "lru":
+-            return float(page.touched)
+-        # Common clock decay cancels when comparing pages. Log space avoids
+-        # overflow and makes immutable heap priorities valid as time advances.
+-        return (math.log2(page.heat) + page.touched / self.config.heat_half_life
+-                + math.log2(1 + math.log2(page.references)))
+-
+-    def _rank_gpu(self, ref: PageRef, page: _Page) -> None:
+-        if page.gpu is None or page.references <= 0:
+-            return
+-        page.rank_version += 1
+-        item = (self._gpu_key(page), page.touched, ref.slot, page.rank_version, ref)
+-        heapq.heappush(self._gpu_heap, item)
+-        if len(self._gpu_heap) > 4 * max(1, len(self._gpu_refs)):
+-            self._gpu_heap = [(self._gpu_key(p), p.touched, r.slot, p.rank_version, r)
+-                              for r in self._gpu_refs if (p := self._pages[r]).references > 0]
+-            heapq.heapify(self._gpu_heap)
+-
+-    def _gpu_victim(self, protected: set[PageRef]) -> tuple[PageRef, _Page]:
+-        held, selected = [], None
+-        while self._gpu_heap:
+-            item = heapq.heappop(self._gpu_heap)
+-            ref = item[-1]
+-            page = self._pages.get(ref)
+-            if page is None or page.gpu is None or page.references <= 0 or page.rank_version != item[-2]:
+-                continue
+-            held.append(item)
+-            if ref not in protected and page.pending is None:
+-                selected = (ref, page)
+-                break
+-        for item in held:
+-            heapq.heappush(self._gpu_heap, item)
+-        if selected is None:
+-            raise MemoryError("No reclaimable GPU page")
+-        return selected
+
+     def _score(self, page: _Page) -> tuple[float, int]:
+         reuse = page.heat * math.exp2(-(self._clock - page.touched) / 256)
+@@ -225,12 +181,6 @@
+         return value, page.touched
+
+     def _victim(self, tier: str) -> tuple[PageRef, _Page]:
+-        if tier == "gpu":
+-            try:
+-                return self._gpu_victim(set())
+-            except MemoryError:
+-                self.poll(wait=True)
+-                return self._gpu_victim(set())
+         choices = [(ref, page) for ref, page in self._pages.items()
+                    if getattr(page, tier) is not None and page.pending is None and page.references > 0]
+         if not choices:
+@@ -257,9 +207,7 @@
+                 self._free_refs.append(ref.slot)
+                 raise
+             self._pages[ref], self._index[identity] = page, ref
+-            if page.gpu is not None:
+-                self._gpu_refs.add(ref)
+-            self._touch(ref, page)
++            self._touch(page)
+             self._counts["peak_pages"] = max(self._counts["peak_pages"], len(self._pages))
+             return ref
+
+@@ -274,9 +222,7 @@
+             slot = self._gpu_free[-1]
+             self.gpu[slot].copy_(source, non_blocking=True)
+             page.gpu_event = torch.cuda.Event()
+-            stream = torch.cuda.current_stream(self.device)
+-            page.gpu_event.record(stream)
+-            page.gpu_stream = stream.cuda_stream
++            page.gpu_event.record(torch.cuda.current_stream(self.device))
+             page.gpu = self._gpu_free.pop()
+         else:
+             slot = self._cpu_slot()
+@@ -292,9 +238,7 @@
+             if page.gpu_event is not None:
+                 page.gpu_event.synchronize()
+             self._gpu_free.append(page.gpu)
+-            self._gpu_refs.discard(ref)
+             page.gpu, page.gpu_event = None, None
+-            page.gpu_stream = None
+             self._counts["gpu_demotions"] += 1
+             return
+         slot = self._cpu_slot()
+@@ -310,9 +254,7 @@
+             self.cpu.free.append(slot)
+             raise
+         self._gpu_free.append(page.gpu)
+-        self._gpu_refs.discard(ref)
+         page.gpu, page.cpu, page.gpu_event = None, slot, None
+-        page.gpu_stream = None
+         self._counts["gpu_demotions"] += 1
+
+     def _cpu_slot(self) -> int:
+@@ -389,7 +331,6 @@
+
+     def poll(self, wait: bool = False) -> None:
+         with self.lock:
+-            self._check()
+             if not self._tasks:
+                 return
+             first = self._tasks[0].future
+@@ -402,11 +343,6 @@
+                     self._tasks.remove(task)
+                     self._complete(task, result)
+                 except Exception:
+-                    if task in self._tasks:
+-                        self._tasks.remove(task)
+-                    for ref in task.refs:
+-                        if ref in self._pages:
+-                            self._pages[ref].pending = None
+                     self.failed = True
+                     raise
+                 finally:
+@@ -485,13 +421,11 @@
+     def gpu_slot(self, ref: PageRef) -> int | None:
+         self._check(ref)
+         page = self._pages[ref]
+-        self._touch(ref, page)
++        self._touch(page)
+         self._counts["reads"] += 1
+         self._counts["gpu_hits"] += int(page.gpu is not None)
+         if page.gpu is not None and page.gpu_event is not None:
+-            stream = torch.cuda.current_stream(self.device)
+-            if stream.cuda_stream != page.gpu_stream:
+-                stream.wait_event(page.gpu_event)
++            torch.cuda.current_stream(self.device).wait_event(page.gpu_event)
+         return page.gpu
+
+     def host_page(self, ref: PageRef) -> torch.Tensor:
+@@ -501,12 +435,7 @@
+             if page.cpu is not None:
+                 self._counts["cpu_hits"] += 1
+                 return self.cpu.pages[page.cpu]
+-            while page.io is None:
+-                self.prefetch([ref], demand=True)
+-                if page.io is None:
+-                    if not self._tasks:
+-                        raise MemoryError("Demand read cannot acquire an I/O staging slot")
+-                    self.poll(wait=True)
++            self.prefetch([ref], demand=True)
+             while page.pending is not None:
+                 self.poll(wait=True)
+             if page.io is None:
+@@ -521,46 +450,34 @@
+
+     def promote(self, ref: PageRef, source: torch.Tensor, protected: set[PageRef]) -> None:
+         """Admit measured reuse, without evicting hot pages in the current gather."""
+-        if (source.dtype != torch.uint8 or source.numel() != self.page_bytes
+-                or not source.is_contiguous() or source.device.type not in ("cpu", "cuda")):
+-            raise ValueError("GPU admission requires one contiguous packed page")
+         with self.lock:
+             self._check(ref)
+             page = self._pages[ref]
+             if not len(self.gpu) or page.gpu is not None:
+                 return
+             if not self._gpu_free:
+-                try:
+-                    victim_ref, victim = self._gpu_victim(protected)
+-                except MemoryError:
++                candidates = [(r, p) for r, p in self._pages.items() if p.gpu is not None
++                              and r not in protected and p.pending is None and p.references > 0]
++                if not candidates:
+                     return
+-                margin = math.log2(1.5) if self.config.policy == "reuse" else 0
+-                if self._gpu_key(page) <= self._gpu_key(victim) + margin:
+-                    self._counts["admission_rejections"] += 1
++                victim_ref, victim = min(candidates, key=lambda item: (*self._score(item[1]), item[0].slot))
++                if self._score(page) <= self._score(victim):
+                     return
+                 self._demote_gpu(victim_ref, victim)
+             slot = self._gpu_free[-1]
+             self.gpu[slot].copy_(source, non_blocking=True)
+             page.gpu_event = torch.cuda.Event()
+-            stream = torch.cuda.current_stream(self.device)
+-            page.gpu_event.record(stream)
+-            page.gpu_stream = stream.cuda_stream
+-            if source.device.type == "cpu":
+-                page.host_event = page.gpu_event
++            page.gpu_event.record(torch.cuda.current_stream(self.device))
+             page.gpu = self._gpu_free.pop()
+-            self._gpu_refs.add(ref)
+-            self._rank_gpu(ref, page)
+             self._counts["gpu_promotions"] += 1
+
+     def mark_used(self, refs: list[PageRef], event: torch.cuda.Event | None, host: bool = False) -> None:
+-        stream = torch.cuda.current_stream(self.device).cuda_stream if self.device.type == "cuda" else None
+         for ref in refs:
+             page = self._pages[ref]
+             if host:
+                 page.host_event = event
+             else:
+                 page.gpu_event = event
+-                page.gpu_stream = stream
+
+     def lookup(self, identity: BlockIdentity) -> PageRef:
+         with self.lock:
+@@ -571,13 +488,9 @@
+
+     def describe(self, ref: PageRef) -> dict[str, int | str | None]:
+         with self.lock:
+-            self._check()
+-            if ref not in self._pages:
+-                raise KeyError("Released, stale or foreign page reference")
++            self._check(ref)
+             page = self._pages[ref]
+-            if not page.references:
+-                state = PageState.RETIRED
+-            elif page.pending is not None:
++            if page.pending is not None:
+                 state = PageState.READ_PENDING if page.io is not None else PageState.WRITE_PENDING
+             elif page.gpu is not None:
+                 state = PageState.GPU_READY
+@@ -599,7 +512,6 @@
+         with self.lock:
+             self._check(ref)
+             self._pages[ref].references += 1
+-            self._rank_gpu(ref, self._pages[ref])
+
+     def release(self, ref: PageRef) -> None:
+         with self.lock:
+@@ -607,7 +519,6 @@
+                 raise KeyError("Released, stale or foreign page reference")
+             page = self._pages[ref]
+             page.references -= 1
+-            self._rank_gpu(ref, page)
+             if not page.references:
+                 del self._index[page.identity]
+                 if page.pending is None:
+@@ -624,15 +535,12 @@
+         if page.disk is not None:
+             self._disk_free.append(page.disk[0])
+         del self._pages[ref]
+-        self._gpu_refs.discard(ref)
+         self._free_refs.append(ref.slot)
+
+     def stats(self) -> dict[str, int | str]:
+         with self.lock:
+             pages = list(self._pages.values())
+             metadata = (sys.getsizeof(self._pages) + sys.getsizeof(self._index)
+-                        + sys.getsizeof(self._gpu_refs) + sys.getsizeof(self._gpu_heap)
+-                        + sum(sys.getsizeof(item) for item in self._gpu_heap)
+                         + sys.getsizeof(self._generations) + sys.getsizeof(self._disk_generations)
+                         + sum(sys.getsizeof(ref) + sys.getsizeof(p) + sys.getsizeof(vars(p))
+                               + sys.getsizeof(p.identity) for ref, p in self._pages.items()))
+@@ -649,7 +557,6 @@
+                     "pending_tasks": len(self._tasks), "workspace_bytes": self._workspace,
+                     "checkpoint_bytes": self._checkpoint, "metadata_shallow_bytes": metadata,
+                     "family_sessions": self.sessions, "io_backend": self._io.backend,
+-                    "heat_half_life": self.config.heat_half_life,
+                     "fallback_reason": self._io.fallback_reason, "direct_io": int(self.config.direct)}
+
+     def close(self) -> None:
+@@ -662,8 +569,6 @@
+                 for ref, page in list(self._pages.items()):
+                     self._reclaim(ref, page)
+                 self._tasks.clear()
+-                self._gpu_refs.clear()
+-                self._gpu_heap.clear()
+                 self.gpu = torch.empty((0, self.page_bytes), dtype=torch.uint8, device=self.device)
+                 for pool in (self.cpu, self.io_pool):
+                     pool.pages = pool.raw = torch.empty(0, dtype=torch.uint8)
+--- a/backends/linux/liteinfer_linux/tiered_cache.py
++++ b/backends/linux/liteinfer_linux/tiered_cache.py
+@@ -1,9 +1,8 @@
+ """Opt-in Transformers Cache: bounded online tiers and immutable agent snapshots."""
+-from dataclasses import dataclass, replace
++from dataclasses import dataclass
+ from contextlib import nullcontext
+ import secrets
+
+-import numpy as np
+ import torch
+ from transformers import PretrainedConfig
+ from transformers.cache_utils import Cache
+@@ -28,10 +27,8 @@
+     def __init__(self, store: ManagedPageStore, shape: tuple[int, ...], dtype: torch.dtype):
+         self.store, self.shape, self.dtype = store, shape, dtype
+         self.output = self.staging = self.metadata = self.device_metadata = None
+-        self.host_staging = self.host_array = None
+         self.bytes = 0
+         self.event: torch.cuda.Event | None = None
+-        self.copy_ready: torch.cuda.Event | None = None
+         self.stream: int | None = None
+
+     def bind_stream(self) -> None:
+@@ -49,7 +46,7 @@
+         count = (limits.max_tokens + page_tokens - 1) // page_tokens
+         output_bytes = 2 * batch * heads * limits.max_tokens * width * torch.empty((), dtype=self.dtype).element_size()
+         cuda = store.device.type == "cuda"
+-        size = output_bytes + (2 * limits.prefetch_depth * store.page_bytes + count * 32 if cuda else 0)
++        size = output_bytes + (limits.prefetch_depth * store.page_bytes + count * 32 if cuda else 0)
+         store.reserve(size)
+         try:
+             self.output = torch.empty(output_bytes // torch.empty((), dtype=self.dtype).element_size(),
+@@ -57,14 +54,10 @@
+             if cuda:
+                 self.staging = torch.empty((limits.prefetch_depth, store.page_bytes),
+                                            dtype=torch.uint8, device=store.device)
+-                self.host_staging = torch.empty((limits.prefetch_depth, store.page_bytes),
+-                                                dtype=torch.uint8, pin_memory=True)
+-                self.host_array = self.host_staging.numpy()
+                 self.metadata = torch.empty((2, count), dtype=torch.int64, pin_memory=True)
+                 self.device_metadata = torch.empty_like(self.metadata, device=store.device)
+         except BaseException:
+             self.output = self.staging = self.metadata = self.device_metadata = None
+-            self.host_staging = self.host_array = None
+             store.unreserve(size)
+             raise
+         self.bytes = size
+@@ -92,26 +85,9 @@
+     def close(self) -> None:
+         if self.event is not None:
+             self.event.synchronize()
+-        if self.copy_ready is not None:
+-            self.copy_ready.synchronize()
+         self.output = self.staging = self.metadata = self.device_metadata = None
+-        self.host_staging = self.host_array = None
+         self.store.unreserve(self.bytes)
+         self.bytes, self.event, self.stream = 0, None, None
+-        self.copy_ready = None
+-
+-    def pack(self, refs: list[PageRef]) -> None:
+-        if self.copy_ready is not None:
+-            self.copy_ready.synchronize()
+-        span = torch.profiler.record_function("liteinfer.cpu_pack") if self.store.config.trace else nullcontext()
+-        with span:
+-            for slot, ref in enumerate(refs):
+-                np.copyto(self.host_array[slot], self.store.host_page(ref).numpy())
+-        span = torch.profiler.record_function("liteinfer.host_to_device") if self.store.config.trace else nullcontext()
+-        with span:
+-            self.staging[:len(refs)].copy_(self.host_staging[:len(refs)], non_blocking=True)
+-        self.copy_ready = torch.cuda.Event()
+-        self.copy_ready.record(torch.cuda.current_stream(self.store.device))
+
+
+ class _TieredLayer(PagedLayer):
+@@ -200,7 +176,14 @@
+         for start in range(0, len(cold), depth):
+             rows = cold[start:start + depth]
+             self.store.prefetch([ref for ref, _ in rows], demand=True)
+-            self.workspace.pack([ref for ref, _ in rows])
++            for slot, (ref, _) in enumerate(rows):
++                source = self.store.host_page(ref)
++                span = torch.profiler.record_function("liteinfer.host_to_device") if self.store.config.trace else nullcontext()
++                with span:
++                    self.workspace.staging[slot].copy_(source, non_blocking=True)
++                copied = torch.cuda.Event()
++                copied.record(torch.cuda.current_stream(self.device))
++                self.store.mark_used([ref], copied, host=True)
+             self.workspace.scatter(self.workspace.staging,
+                                    [(slot, ordinal) for slot, (_, ordinal) in enumerate(rows)], output)
+             protected = {self.pages[index] for _, index in hot}
+@@ -229,8 +212,6 @@
+     def __init__(self, config: PretrainedConfig, limits: TieredCacheConfig, scope: CacheScope,
+                  dtype: torch.dtype = torch.bfloat16, batch_size: int = 1, device: str = "cuda"):
+         shape, page_bytes = self._geometry(config, limits, dtype, batch_size)
+-        working_pages = (limits.max_tokens + limits.page_tokens - 1) // limits.page_tokens * config.num_hidden_layers
+-        limits = replace(limits, heat_half_life=max(limits.heat_half_life, working_pages * 8))
+         target = torch.device(device)
+         if target.type == "cuda" and target.index is None:
+             target = torch.device("cuda", torch.cuda.current_device())
+--- a/backends/linux/tests/test_async_io.py
++++ b/backends/linux/tests/test_async_io.py
+@@ -21,7 +21,7 @@
+             self.assertNotEqual(scope.fingerprint(), replace(scope, **{name: "different"}).fingerprint())
+         for values in ({"gpu_bytes": -1}, {"page_tokens": 0}, {"io_depth": 0},
+                        {"high_watermark": 0.5, "low_watermark": 0.6},
+-                       {"io_backend": "io_uring"}, {"io_backend": "native"}, {"heat_half_life": 0}):
++                       {"io_backend": "io_uring"}, {"io_backend": "native"}):
+             with self.assertRaises(ValueError):
+                 TieredCacheConfig(Path("unused"), **values)
+
+@@ -84,11 +84,6 @@
+                 queue.submit([8192], [memoryview(bytearray(4096))], True)
+             with self.assertRaises(CancelledError):
+                 queue.poll(two, wait=True)
+-            # A cancelled public future must not permit unbounded cancelled
+-            # work items to accumulate behind the blocked native operation.
+-            for _ in range(32):
+-                with self.assertRaises(BlockingIOError):
+-                    queue.submit([8192], [memoryview(bytearray(4096))], True)
+             proceed.set()
+             queue.poll(one, wait=True)
+             with self.assertRaises(KeyError):
+--- a/backends/linux/tests/test_tiered_cache.py
++++ b/backends/linux/tests/test_tiered_cache.py
+@@ -1,6 +1,5 @@
+ """Online three-tier cache correctness and ownership with real model forwards."""
+ from dataclasses import replace
+-from concurrent.futures import ThreadPoolExecutor
+ import os
+ from pathlib import Path
+ import tempfile
+@@ -182,10 +181,9 @@
+             other.update(value, value, 0)
+             with self.assertRaises(OSError):
+                 other.store.flush()
+-            self.assertTrue(other.store.failed)
+-            # Keep the fault active until the remaining queued write finishes.
+-            with self.assertRaises(ExceptionGroup):
+-                other.close()
++        self.assertTrue(other.store.failed)
++        with self.assertRaises(ExceptionGroup):
++            other.close()
+
+     @unittest.skipUnless(torch.cuda.is_available(), "Requires CUDA validation host")
+     def test_cuda_hot_mixed_ssd_direct_fork_and_rollback_bitwise_logits(self):
+@@ -241,7 +239,6 @@
+             self.assertEqual(store.describe(ref)["state"], "write_pending")
+             store.release(ref)
+             try:
+-                self.assertEqual(store.describe(ref)["state"], "retired")
+                 replacement = store.put(replace(identity, sequence="new"), source)
+                 self.assertNotEqual(replacement.slot, ref.slot)
+                 self.assertNotIn(old_disk[0], store._disk_free)
+@@ -278,104 +275,3 @@
+         config.layer_types = ["linear_attention", "full_attention"]
+         with self.assertRaises(ValueError):
+             self.cache(config)
+-
+-    @unittest.skipUnless(torch.cuda.is_available(), "Requires CUDA validation host")
+-    def test_hot_admission_heap_is_bounded_and_sibling_cuda_streams_are_safe(self):
+-        limits = self.limits(gpu_bytes=4 * 4096, cpu_bytes=5 * 4096)
+-        store = ManagedPageStore(limits, 4096, torch.device("cuda:0"))
+-        self.addCleanup(store.close)
+-        source = torch.arange(4096, dtype=torch.int32, device="cuda").to(torch.uint8)
+-        identity = BlockIdentity("scope", "sequence", 0, 0, 4, "uint8", (4096,))
+-        refs = [store.put(replace(identity, sequence=str(i)), source) for i in range(6)]
+-        cold = refs[0]
+-        self.assertIsNone(store._pages[cold].gpu)
+-        for _ in range(20):
+-            store.gpu_slot(cold)
+-        store.promote(cold, store.host_page(cold).to("cuda"), set())
+-        self.assertIsNotNone(store._pages[cold].gpu)
+-        self.assertTrue(torch.equal(store.gpu[store.gpu_slot(cold)], source))
+-        for _ in range(1000):
+-            store.gpu_slot(cold)
+-        self.assertLessEqual(len(store._gpu_heap), 4 * len(store.gpu))
+-        config = self.config()
+-        model = AutoModelForCausalLM.from_config(config, attn_implementation="sdpa").cuda().eval()
+-        cache = self.cache(config, device="cuda", gpu_bytes=32 * 4096)
+-        prefix = torch.randint(3, 97, (1, 9), device="cuda")
+-        suffix = torch.randint(3, 97, (1, 1), device="cuda")
+-        self.forward(model, prefix, cache)
+-        child = cache.fork()
+-        self.addCleanup(child.close)
+-        with torch.cuda.stream(torch.cuda.Stream()):
+-            self.continuation(model, [prefix], suffix, child)
+-        self.continuation(model, [prefix], suffix, cache)
+-
+-    @unittest.skipUnless(torch.cuda.is_available(), "Requires CUDA validation host")
+-    def test_dense_scan_does_not_repromote_the_entire_history_each_step(self):
+-        limits = self.limits(gpu_bytes=16 * 4096, cpu_bytes=2**21, max_pages=512)
+-        store = ManagedPageStore(limits, 4096, torch.device("cuda:0"))
+-        self.addCleanup(store.close)
+-        source = torch.ones(4096, dtype=torch.uint8, device="cuda")
+-        identity = BlockIdentity("scope", "sequence", 0, 0, 4, "uint8", (4096,))
+-        refs = [store.put(replace(identity, sequence=str(i)), source) for i in range(400)]
+-        for step in range(8):
+-            if step == 3:
+-                initial = store.stats()["gpu_promotions"]
+-            for ref in refs:
+-                if store.gpu_slot(ref) is None:
+-                    store.promote(ref, source, set())
+-        promotions = store.stats()["gpu_promotions"] - initial
+-        self.assertLess(promotions, len(refs))
+-
+-    def test_demand_read_waits_past_unrelated_completion_with_full_staging(self):
+-        store = ManagedPageStore(self.limits(cpu_bytes=8 * 4096, io_bytes=8192),
+-                                 4096, torch.device("cpu"))
+-        self.addCleanup(store.close)
+-        source = torch.ones(4096, dtype=torch.uint8)
+-        identity = BlockIdentity("scope", "sequence", 0, 0, 4, "uint8", (4096,))
+-        a = store.put(identity, source)
+-        b = store.put(replace(identity, sequence="b"), source * 2)
+-        store.flush()
+-        c = store.put(replace(identity, sequence="c"), source * 3)
+-        write_started, read_started, write_waiting = threading.Event(), threading.Event(), threading.Event()
+-        write_allowed, read_allowed, recycled = threading.Event(), threading.Event(), threading.Event()
+-        transfer, recycle, poll = store._io._transfer, store._recycle_io, store._io.poll
+-        write_future = None
+-        first_read = True
+-        def delayed(offsets, buffers, write):
+-            nonlocal first_read
+-            gate = None
+-            if write:
+-                write_started.set()
+-                gate = write_allowed
+-            elif first_read:
+-                first_read = False
+-                read_started.set()
+-                gate = read_allowed
+-            if gate is not None and not gate.wait(5):
+-                raise TimeoutError("Test did not release the I/O request")
+-            return transfer(offsets, buffers, write)
+-        def observe(exclude):
+-            recycle(exclude)
+-            recycled.set()
+-        def observe_poll(future, wait=False):
+-            if future is write_future and wait:
+-                write_waiting.set()
+-            return poll(future, wait)
+-        with mock.patch.object(store._io, "_transfer", side_effect=delayed), \
+-                mock.patch.object(store, "_recycle_io", side_effect=observe), \
+-                mock.patch.object(store._io, "poll", side_effect=observe_poll):
+-            store._spill([(c, store._pages[c])])
+-            write_future = store._pages[c].pending
+-            self.assertTrue(write_started.wait(5))
+-            store.prefetch([a])
+-            with ThreadPoolExecutor(1) as pool:
+-                future = pool.submit(store.host_page, b)
+-                try:
+-                    self.assertTrue(write_waiting.wait(5))
+-                    write_allowed.set()
+-                    self.assertTrue(read_started.wait(5))
+-                    self.assertTrue(recycled.wait(5))
+-                finally:
+-                    write_allowed.set()
+-                    read_allowed.set()
+-                self.assertTrue(torch.equal(future.result(timeout=5), source * 2))
+--- a/scripts/benchmark_linux_tiered.py
++++ b/scripts/benchmark_linux_tiered.py
+@@ -7,7 +7,6 @@
+ import hashlib
+ import json
+ from pathlib import Path
+-import platform
+ import subprocess
+ import sys
+ import time
+@@ -39,7 +38,6 @@
+         disk_bytes=job["disk_mib"] * 2**20, workspace_bytes=job["workspace_mib"] * 2**20,
+         max_tokens=job["context"] + 128, prefetch_depth=job["prefetch_depth"],
+         checkpoint_bytes=job["checkpoint_mib"] * 2**20,
+-        heat_half_life=job["heat_half_life"],
+         max_branches=job["branches"] + 1, direct=job["mode"] == "tiered_direct",
+         io_backend=job["io_backend"], native_library=Path(job["native_library"]), trace=job.get("trace", False))
+     return TieredCache(model.config, limits, CacheScope(job["revision"]), dtype=model.dtype)
+@@ -200,7 +198,6 @@
+             result = (decode_scenario if job["scenario"] == "decode" else branches_scenario)(model, tokenizer, job)
+         if profile is not None:
+             profile.export_chrome_trace(job["profile_path"])
+-            result["cuda_trace_event_count"] = sum(str(e.device_type).endswith("CUDA") for e in profile.events())
+             result["trace_summary"] = [{"name": e.key, "calls": e.count,
+                 "cpu_total_us": e.cpu_time_total, "device_total_us": e.device_time_total}
+                 for e in profile.key_averages() if e.key.startswith("liteinfer.")]
+@@ -225,8 +222,6 @@
+                list((ROOT / "backends/linux").rglob("*.c")) + [Path(__file__).resolve(),
+                ROOT / "scripts/benchmark_linux_inference.py", ROOT / "scripts/build_linux_native.py"])
+     report = {"schema": 1, "status": "running", "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+-              "kernel": platform.release(), "python": platform.python_version(),
+-              "native_library_sha256": digest(args.native_library) if args.native_library.is_file() else None,
+               "model_id": args.model_id, "revision": args.revision,
+               "source_sha256": {str(p.relative_to(ROOT)): digest(p) for p in sorted(sources)},
+               "model_files_sha256": {p.name: digest(p) for p in sorted(args.model_dir.glob("*"))
+@@ -283,14 +278,13 @@
+                           ("disk-mib", 512), ("io-mib", 4), ("workspace-mib", 128), ("prefetch-depth", 4)):
+         parser.add_argument("--" + name, type=int, default=default)
+     parser.add_argument("--checkpoint-mib", type=int, default=128)
+-    parser.add_argument("--heat-half-life", type=int, default=8192)
+     args = parser.parse_args()
+     if not args.worker:
+         if not args.model_dir or not args.revision or not args.output:
+             parser.error("Require model-dir, pinned revision and output")
+         positive = args.contexts + [args.trials, args.sessions, args.branches, args.prefill_chunk,
+                                     args.cpu_mib, args.disk_mib, args.io_mib, args.workspace_mib,
+-                                    args.checkpoint_mib, args.prefetch_depth, args.heat_half_life]
++                                    args.checkpoint_mib, args.prefetch_depth]
+         if min(positive) <= 0 or args.new_tokens < 2 or args.gpu_mib < 0:
+             parser.error("Invalid count or byte budget")
+     return args

@@ -7,7 +7,10 @@
 - 新增 Qwen3/Llama 的显式 Transformers Cache 接口，支持分块预填充、在线追加、greedy 生成和会话清理；不支持混合/稀疏/滑窗层和 beam search。
 - 新增真实权重、多会话轮转、独立进程 A/B 和 CPU/RSS/PSS/GPU 内存测量；不默认启用交换缓存，不将内存节省表述为吞吐提升。
 - 新增 Transformers `BranchingCache`：完整页引用共享、私有尾页、显式 fork/checkpoint/rollback 和负数 crop；记录页读取频次/最近访问，限制分支与快照预算，代际隔离废弃分支。
-- 在线路径新增连续槽位合并读取与逐页校验，保留逐页消融；真实权重下对照 GPU 复制、分页重放及共享分支，不将这些结果称为自动前缀哈希、GPU 热页动态迁移或 vLLM 接入完成。
+- 同步分页路径新增连续槽位合并读取与逐页校验，保留逐页消融；真实权重下对照 GPU 复制、分页重放及共享分支，不将这些历史结果称为自动前缀哈希、GPU 热页动态迁移或 vLLM 接入完成。
+- 新增独立 `TieredCache`：有界 GPU 热页、pinned CPU 温页与 SSD 冷页，衰减热度/共享价值准入、按层预取、后台原生 `preadv/pwritev` 批量读写和 Triton 页 gather；同族 fork/快照/回滚共享满页。该在线路径仍有同步 GPU 降级等待，尚未使用可写 io_uring。
+- 新增页与 SSD 槽位双代际、I/O/DMA 生命周期保护、错误传播及取消任务的物理队列上限；预算分开覆盖 payload、工作区和 checkpoint，Python 索引只作基数约束和浅层计量。
+- 保存 5070 上五轮独立进程矩阵、完整输出一致性、百万生命周期操作和独立 CUDA trace；[性能表](docs/linux-tiered-performance.md)保留负结果与旧版恢复补丁。性能门槛、vLLM、真实 QSA 及服务长跑另行验收，实验不自动替换默认后端。
 
 ## 1.1.0 · 2026-12-05
 

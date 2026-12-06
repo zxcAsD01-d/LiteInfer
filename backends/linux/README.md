@@ -6,6 +6,9 @@ LiteInfer HTTP 服务、vLLM 或 Qwen4 混合架构。macOS/MLX 路线恢复，�
 
 真实权重推理、分页分配器和资源测量见[真实推理接入](../../docs/linux-inference.md)。
 公开 Cache 接口上的 fork/回滚共享、在线 SSD 合并读取和逐项赛题验收见[框架 KV 管理](../../docs/linux-framework-kv.md)。
+新增 `TieredCache` 实验路径支持 GPU 热页、pinned CPU 温页、预算压力下的后台 SSD 写回、
+有界预取及同族分支共享，详见[在线三层缓存](../../docs/online-tiered-cache.md)。
+它仍是显式 Cache 适配器；性能门槛与服务集成分别验收。
 本页下面的 QSA 结果仍是合成轨迹微基准，两类结果分开报告。
 
 基准使用 Qwen4 官方配置的单个 QSA 层几何形状，BF16 K/V，固定随机种子。

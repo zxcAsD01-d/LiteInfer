@@ -45,6 +45,7 @@ jobs:
       - run: python -m pip install numpy
       - run: python scripts/build_linux_native.py
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_storage.py -v
+      - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_async_io.py -v
       - run: sudo apt-get update && sudo apt-get install -y liburing-dev
       - run: python scripts/build_linux_native.py --liburing-prefix /usr
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_storage.py -v
@@ -57,14 +58,19 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install -e 'backends/linux[hf]' numpy==2.5.5
+      - run: python scripts/build_linux_native.py
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_live_store.py -v
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_hf_cache.py -v
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_shared_store.py -v
       - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_branch_cache.py -v
+      - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_async_io.py -v
+      - run: PYTHONPATH=backends/linux python -m unittest discover -s backends/linux/tests -p test_tiered_cache.py -v
       - run: |
           python scripts/report_linux_inference.py
           python scripts/report_linux_branches.py
-          git diff --exit-code -- docs/linux-inference-performance.md docs/linux-branches-performance.md
+          python scripts/report_linux_tiered.py --check-sources
+          python -m unittest discover -s tests -p test_report_linux_tiered.py -v
+          git diff --exit-code -- docs/linux-inference-performance.md docs/linux-branches-performance.md docs/linux-tiered-performance.md
   macos-gateway:
     runs-on: macos-latest
     steps:

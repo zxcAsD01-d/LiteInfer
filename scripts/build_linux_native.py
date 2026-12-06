@@ -14,6 +14,7 @@ def main() -> None:
     if not sys.platform.startswith("linux"):
         parser.error("The native storage module requires Linux")
     source = Path(__file__).resolve().parents[1] / "backends/linux/liteinfer_linux/native/store.c"
+    transfer = source.with_name("transfer.c")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     temporary = args.output.with_suffix(".tmp.so")
     flags = []
@@ -24,7 +25,8 @@ def main() -> None:
         flags = ["-DLITEINFER_IO_URING", "-isystem", str(args.liburing_prefix / "include"),
                  str(libraries[0])]
     subprocess.run(["cc", "-std=c11", "-O3", "-fPIC", "-shared", "-Wall", "-Wextra",
-                    "-Werror", "-Wconversion", str(source), *flags, "-o", str(temporary)], check=True)
+                    "-Werror", "-Wconversion", str(source), str(transfer), *flags,
+                    "-o", str(temporary)], check=True)
     temporary.replace(args.output)
     print(args.output)
 

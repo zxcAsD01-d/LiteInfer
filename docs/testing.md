@@ -38,6 +38,32 @@ CPU CI 单独执行页存储、共享、Qwen3/Llama 小随机模型 Cache 契约
 
 2026-12-06 在 5070 标准区重新执行 Linux 全套 48 项测试，全部通过、0 跳过，包含 CUDA/Triton、原生存储、O_DIRECT、fork/回滚、1 万次槽位复用和废弃分支误命中检查。运行前核对分支基准的源码与模型文件 SHA-256，运行记录及测试/源码摘要保存于 `benchmarks/linux-kv-regression-5070-20261206.json`。此测试证据与 24 个分支性能样本、12 个文件读取消融分开保存。报告生成器另用 9 个损坏夹具核对缺样、重复、输出不一致、非有限时间、伪吞吐和环境变化均被拒绝。
 
+## 在线三层闭环验收（2026-12-06）
+
+新增 `TieredCache` 后，5070 最终回归为 **64 项通过、0 跳过**；另跑 200000 个生命周期循环，共 1000000 次 put/retain/lookup/release/release。该循环是 CPU 身份/引用/槽位回收压力验证，不是百万次 GPU 迁移或服务长跑。覆盖 GPU 热页、混合三层、O_DIRECT、跨 sibling CUDA stream、共享与回滚、预算耗尽、I/O/DMA 隔离和错误传播。另验证取消任务不能突破物理队列深度，以及需求读不能因无关写完成而错误退出背压等待。
+
+真实 Qwen3-0.6B、2K 前缀矩阵：decode 六模式各五轮，共 30 个独立进程；四分支场景五模式各五轮，共 25 个独立进程。全部正式样本完成且输出核对一致。逐位验证只比较独立分块 forward 最后 token 的完整词表 logits；正式 decode 核对全部生成 token ID，分支核对各次 forward 最后 token 的词表 logits 摘要，不代表所有位置 logits 或任务质量已验收。
+
+原始证据：
+
+- `benchmarks/linux-tiered-regression-5070-20261206.json`：64 项回归与生命周期压力。
+- `benchmarks/linux-tiered-decode-5070-20261206.json`、`linux-tiered-branches-5070-20261206.json`：55 个正式样本及源码、模型、原生库 SHA256。
+- `benchmarks/linux-tiered-profile-5070-20261206.json`：单独运行的诊断样本，33975 个 CUDA trace 事件；原始 trace 约 125MB，保留于隔离测试区，公开 JSON 记录摘要、大小及 SHA256。trace 不混入正式计时。
+- `benchmarks/*before-admission*20261206.json` 与 `benchmarks/patches/tiered-before-admission.patch`：初版完整负结果。恢复补丁在隔离目录应用后，35 个实际源文件 SHA256 全部匹配。原始清单中的 `._*` 是早期 macOS 归档元数据，保留其摘要但不发布二进制内容。
+
+源代码冻结后才运行正式矩阵；`--check-sources` 核对当前实际源码。6 项报告检查覆盖缺样、重复、输出变更、非有限时间、伪吞吐、环境/库摘要变化、预算、回退、pending I/O 与恢复补丁。CI 执行 CPU 契约及报告再生，不能把 CPU runner 的 CUDA skip 计作 5070 验收。性能结论见[在线三层性能表](linux-tiered-performance.md)。
+
+```sh
+python scripts/validate_linux_tiered.py --require-cuda --cycles 200000 --output benchmarks/linux-tiered-regression-5070-20261206.json
+# 正式矩阵与独立 profile 命令见 online-tiered-cache.md。
+python scripts/report_linux_tiered.py --check-sources
+python -m unittest discover -s tests -p test_report_linux_tiered.py -v
+```
+
+调试期间保留一次故障注入夹具失败及中止的试跑，不混入正式统计。夹具曾在第二个后台写入执行前撤销模拟故障，现保持故障直到关闭结束，最终 64 项重新通过。macOS 本轮仅复测下列 23 项 MLX 缓存契约，全部通过；没有在本地下载或运行大模型。
+
+## macOS 轻量验证
+
 macOS 低负载本地检查可复用已编译网关，并运行现有缓存契约；不安装依赖、不编译、不下载权重。以下 `python3` 须来自满足 `backends/mlx/pyproject.toml` 固定依赖的已有 Python 3.11+ 环境，不能直接使用系统 Python 3.9。MLX 契约使用微小状态张量，验证缓存读写与隔离，不作为真实模型吞吐或能耗结论：
 
 ```sh
